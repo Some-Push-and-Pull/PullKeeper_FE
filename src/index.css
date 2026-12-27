@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+
+/* 색은 PullKeeper 와이어프레임을 보고 어림한 값이다. 디자인 기준(C.8)이 정해지면 여기만 바꾼다 */
+@theme {
+  --font-sans: 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --color-brand: #7f0d22;
+  --color-brand-dark: #650a1b;
+  --color-canvas: #f1f1f2;
+  --color-line: #dcdcdf;
+  --color-ink: #1f2024;
+  --color-muted: #63656d;
+}
+
+body {
+  @apply bg-canvas text-ink text-sm;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
