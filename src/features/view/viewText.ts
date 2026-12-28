@@ -1,4 +1,4 @@
-import type { CollectSource, ScreenEndpoint } from './viewApi';
+import type { CollectSource, ScreenEndpoint, ScreenSummary } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
 
@@ -40,4 +40,13 @@ export function callerText({ triggers, elementTexts, elementKinds }: ScreenEndpo
 export function paramText(names: string[]): string {
   if (!names.length) return '없음';
   return names.length > 3 ? `${names.slice(0, 3).join(', ')} 외 ${names.length - 3}개` : names.join(', ');
+}
+
+export type EnterState = 'open' | 'denied' | 'check';
+
+/** 고른 역할로 이 화면에 들어갈 수 있는지 (4.2.2). 지도와 상세가 함께 씀 */
+export function enterState(screen: ScreenSummary, roleId: number): EnterState {
+  const view = screen.views.find((v) => v.roleId === roleId);
+  if (view?.access === 'DENIED' || view?.access === 'LOGIN_REDIRECT') return 'denied';
+  return view?.access === 'ENTERED' && !view.allRequestsFailed ? 'open' : 'check';
 }
