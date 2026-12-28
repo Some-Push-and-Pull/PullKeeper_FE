@@ -71,7 +71,7 @@ export function ProjectNewPage() {
               value={excluded}
               onChange={(e) => setExcluded(e.target.value)}
             />
-            <span className="text-xs text-muted">한 줄에 하나씩 적습니다. 끝의 *는 그 아래 전부를 뜻합니다.</span>
+            <span className="text-xs text-muted">한 줄에 하나씩 적습니다. 끝의 *는 그 아래 전부를 뜻합니다. 적지 않은 곳은 모두 진단합니다. 저장, 수정, 삭제 요청을 보낼지는 실행 모드로 정합니다.</span>
           </label>
         </section>
 

@@ -45,7 +45,6 @@ function Sidebar() {
             </li>
           ))}
         </ul>
-        <p className="px-3 py-2 text-muted opacity-60">계정 설정 (준비 중)</p>
         <p className="px-3 py-2 text-muted opacity-60">대시보드 (준비 중)</p>
       </nav>
     </aside>
