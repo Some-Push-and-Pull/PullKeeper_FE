@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { buttonClass } from '../../components/Button';
+import { buttonClass, iconButtonClass } from '../../components/Button';
+import { Icon } from '../../components/Icon';
 import { Failed, Loading } from '../../components/States';
+import { Breadcrumb } from '../../layout/Breadcrumb';
 import { useProject } from './projectApi';
 
 const SOON = ['수동 진단', '자동 진단', '증적 관리', '보고서 생성'];
@@ -16,41 +18,40 @@ export function ProjectLayout() {
   if (project.isPending) return <main className="p-6"><Loading /></main>;
   if (project.isError) {
     // 숫자가 아닌 주소는 400으로 온다. 사용자에게는 똑같이 없는 프로젝트다
-    if (project.error instanceof ApiError && [400, 404].includes(project.error.status)) {
-      return (
-        <main className="p-6">
-          <p className="mb-4">찾을 수 없습니다.</p>
-          <Link to="/projects" className={buttonClass('secondary')}>목록으로 가기</Link>
-        </main>
-      );
-    }
-    return <main className="p-6"><Failed message="프로젝트를 불러오지 못했습니다." onRetry={() => project.refetch()} /></main>;
+    const e = project.error;
+    const error = e instanceof ApiError && e.status === 400 ? new ApiError(404, e.code, e.message) : e;
+    return <main className="p-6"><Failed message="프로젝트를 불러오지 못했습니다." error={error} onRetry={() => project.refetch()} /></main>;
   }
 
-  const tab = 'border-b-2 px-1 py-3';
-  const active = ({ isActive }: { isActive: boolean }) =>
-    `${tab} ${isActive ? 'border-brand font-bold' : 'border-transparent text-muted hover:text-ink'}`;
+  const { name, targetBaseUrl, currentCrawlRunId } = project.data;
 
   return (
     <>
-      <header className="border-b border-line bg-white px-6">
-        <div className="flex items-center gap-3 py-4">
-          <h1 className="min-w-0 truncate text-lg font-bold">
-            <Link to={`/projects/${projectId}`}>{project.data.name}</Link>
+      <Breadcrumb current={name} />
+      <header className="border-b border-line bg-surface">
+        <div className="flex items-center gap-3 px-6 pt-3.5 pb-2">
+          <h1 className="min-w-0 truncate text-xl font-semibold" title={name}>
+            <Link to={`/projects/${projectId}`}>{name}</Link>
           </h1>
-          <Link to={`/projects/${projectId}/settings`} aria-label="프로젝트 설정" title="프로젝트 설정" className="text-lg text-muted hover:text-ink">⚙</Link>
+          <Link
+            to={`/projects/${projectId}/settings`}
+            aria-label="프로젝트 설정"
+            title="프로젝트 설정"
+            aria-current={onSettings ? 'page' : undefined}
+            className={`${iconButtonClass} aria-[current]:bg-brand-soft aria-[current]:text-brand`}
+          >
+            <Icon name="gear" />
+          </Link>
+          <span className="min-w-0 truncate font-mono text-note text-muted" title={targetBaseUrl}>{targetBaseUrl}</span>
+          {!onDashboard && (
+            <Link to={`/projects/${projectId}`} className={`${buttonClass('secondary')} ml-auto`}>프로젝트 대시보드</Link>
+          )}
         </div>
         {!onDashboard && !onSettings && (
-          <nav aria-label="작업" className="flex gap-5 overflow-x-auto whitespace-nowrap">
-            <NavLink to="crawl" className={active}>구조 파악</NavLink>
-            {project.data.currentCrawlRunId ? (
-              <NavLink to="map" className={active}>API 시각화</NavLink>
-            ) : (
-              <span aria-disabled className={`${tab} border-transparent text-muted opacity-60`} title="구조 파악이 끝나면 열립니다">API 시각화</span>
-            )}
-            {SOON.map((label) => (
-              <span key={label} aria-disabled className={`${tab} border-transparent text-muted opacity-60`}>{label} (준비 중)</span>
-            ))}
+          <nav aria-label="작업" className="flex gap-1 overflow-x-auto px-3 whitespace-nowrap">
+            <Tab to="crawl" label="구조 파악" />
+            {currentCrawlRunId ? <Tab to="map" label="API 시각화" /> : <Tab label="API 시각화" note="구조 파악 후 열림" />}
+            {SOON.map((label) => <Tab key={label} label={label} note="준비 중" />)}
           </nav>
         )}
       </header>
@@ -58,5 +59,18 @@ export function ProjectLayout() {
         <Outlet />
       </main>
     </>
+  );
+}
+
+/** 작업 탭. to가 없으면 누를 수 없고 옆에 이유(note)를 적음 */
+function Tab({ to, label, note }: { to?: string; label: string; note?: string }) {
+  const tab = 'flex h-9 items-center gap-1.5 border-b-3 px-3.5';
+  if (!to) {
+    return <span className={`${tab} border-transparent font-medium text-muted`}>{label} <span className="text-xs font-normal">{note}</span></span>;
+  }
+  return (
+    <NavLink to={to} className={({ isActive }) => `${tab} ${isActive ? 'border-brand font-bold text-brand' : 'border-transparent font-medium hover:text-brand'}`}>
+      {label}
+    </NavLink>
   );
 }

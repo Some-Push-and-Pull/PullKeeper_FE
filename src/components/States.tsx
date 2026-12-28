@@ -1,33 +1,61 @@
 import type { ReactNode } from 'react';
-import { Button } from './Button';
+import { Link } from 'react-router-dom';
+import { ApiError } from '../api/client';
+import { Button, buttonClass } from './Button';
+import { Icon, type IconName } from './Icon';
 
 /** 로딩, 빈 화면, 오류는 모든 화면이 이 세 개를 쓴다 (C.8) */
 
+const BOX = 'flex min-h-44 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface p-6 text-center';
+
+/** 표와 같은 줄 높이의 자리 표시 */
 export function Loading({ rows = 3 }: { rows?: number }) {
   return (
-    <div role="status" aria-label="불러오는 중" className="space-y-3">
+    <div role="status" aria-label="불러오는 중" className="overflow-hidden rounded-lg border border-line bg-surface">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded bg-line motion-reduce:animate-none" />
+        <div key={i} className="flex h-[45px] animate-pulse items-center gap-4 border-b border-line px-4 last:border-b-0 motion-reduce:animate-none">
+          <span className="h-3 w-1/6 rounded bg-soft" />
+          <span className="h-3 w-1/3 rounded bg-soft" />
+          <span className="h-3 w-1/4 rounded bg-soft" />
+        </div>
       ))}
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** 없다는 사실 한 줄(title), 보조 설명(note), 다음에 할 일 버튼 하나(children) */
+export function Empty({ icon, title, note, children }: { icon?: IconName; title?: string; note?: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded border border-line bg-white px-6 py-14 text-muted">
-      {children}
+    <div className={BOX}>
+      {icon && (
+        <span className="mb-2.5 flex size-14 items-center justify-center rounded-lg bg-brand-soft text-brand">
+          <Icon name={icon} size={28} />
+        </span>
+      )}
+      {title && <p className="text-base font-medium">{title}</p>}
+      {note && <p className="text-note text-muted">{note}</p>}
+      {children && <div className={title ? 'mt-3' : ''}>{children}</div>}
     </div>
   );
 }
 
-export function Failed({ message, onRetry }: { message: string; onRetry: () => void }) {
+/** message는 "무엇을 불러오지 못했습니다." error를 함께 주면 상태 코드에 맞는 안내로 바꿈 (C.4) */
+export function Failed({ message, error, onRetry }: { message: string; error?: unknown; onRetry: () => void }) {
+  const status = error instanceof ApiError ? error.status : 0;
+  if (status === 404) {
+    return (
+      <div role="alert" className={BOX}>
+        <p className="font-semibold">찾을 수 없습니다.</p>
+        <Link to="/projects" className={`${buttonClass('secondary')} mt-3`}>목록으로 가기</Link>
+      </div>
+    );
+  }
+  if (status === 403) return <div role="alert" className={BOX}><p className="font-semibold">권한이 없습니다.</p></div>;
   return (
-    <div role="alert" className="flex flex-col items-center gap-4 rounded border border-line bg-white px-6 py-14">
-      <p>{message}</p>
-      <Button variant="secondary" onClick={onRetry}>
-        다시 시도
-      </Button>
+    <div role="alert" className={BOX}>
+      <p className="font-semibold">{message}</p>
+      <p className="text-note text-muted">{status === 409 ? (error as ApiError).message : '잠시 후 다시 시도하세요.'}</p>
+      <Button variant="secondary" onClick={onRetry} className="mt-3">다시 시도</Button>
     </div>
   );
 }

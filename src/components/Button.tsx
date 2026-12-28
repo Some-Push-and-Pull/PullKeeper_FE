@@ -1,18 +1,28 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const STYLE = {
-  primary: 'bg-brand text-white hover:bg-brand-dark',
-  secondary: 'border border-line bg-white hover:bg-canvas',
+  /** 시작, 저장, 로그인 */
+  primary: 'border-brand bg-brand text-on-brand hover:border-brand-dark hover:bg-brand-dark',
+  secondary: 'border-line bg-surface hover:bg-soft',
+  /** 삭제, 버리기 */
+  danger: 'border-danger bg-danger text-on-brand hover:border-danger-dark hover:bg-danger-dark',
 };
 
-export const buttonClass = (variant: keyof typeof STYLE = 'primary') =>
-  `inline-flex items-center justify-center rounded px-3 py-2 font-medium disabled:opacity-50 ${STYLE[variant]}`;
+export type ButtonVariant = keyof typeof STYLE;
+
+const BASE = 'inline-flex h-9 shrink-0 items-center justify-center rounded-md';
+
+export const buttonClass = (variant: ButtonVariant = 'primary') =>
+  `${BASE} gap-1.5 border px-4 font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:border-line disabled:bg-line disabled:text-muted ${STYLE[variant]}`;
+
+/** 그림만 있는 버튼이나 링크. aria-label을 꼭 함께 적음 */
+export const iconButtonClass = `${BASE} w-9 text-muted hover:bg-soft hover:text-ink`;
 
 export function Button({
   variant,
   type = 'button',
   className = '',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof STYLE }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return <button type={type} className={`${buttonClass(variant)} ${className}`} {...props} />;
 }
