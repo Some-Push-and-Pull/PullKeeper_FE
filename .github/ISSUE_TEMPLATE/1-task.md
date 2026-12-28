@@ -1,5 +1,5 @@
 ---
-name: 작업
+name: 작업 이슈
 about: 기능, 문서, 리팩터링, 설정 작업 등록
 title: "[Feat] "
 labels: feat

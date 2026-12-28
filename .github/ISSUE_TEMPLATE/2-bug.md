@@ -1,5 +1,5 @@
 ---
-name: 버그
+name: 버그 이슈
 about: 명세와 다른 동작 제보
 title: "[Fix] "
 labels: fix
