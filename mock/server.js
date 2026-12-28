@@ -36,7 +36,7 @@ const sortKey = (path) => path.slice(1).replace(/\{(\w+)\}/g, '~$1');
 function access(endpoint, role) {
   const base = { roleId: role.roleId, unknownReason: null, suspicion: 'NONE' };
   if (role.level < endpoint.level) return { ...base, result: role.level === 0 ? 'UNAUTHORIZED' : 'FORBIDDEN' };
-  if (endpoint.blocked) return { ...base, result: 'UNKNOWN', unknownReason: 'NOT_SENT' };
+  if (endpoint.blocked || endpoint.addressOnly) return { ...base, result: 'UNKNOWN', unknownReason: 'NOT_SENT' };
   return { ...base, result: 'ALLOWED' };
 }
 
@@ -95,7 +95,7 @@ const endpointList = () => ({
     folderPath: `/${e.path.split('/')[2]}`,
     sortKey: `${sortKey(e.path.replace('/api', ''))}#${METHOD_ORDER.indexOf(e.method) + 1}`,
     isCommon: !!e.isCommon,
-    recordState: e.blocked ? 'REQUEST_ONLY' : 'FULL',
+    recordState: e.addressOnly ? 'ADDRESS_ONLY' : e.blocked ? 'REQUEST_ONLY' : 'FULL',
     sources: e.sources,
     paramNames: e.paramNames,
     screenIds: screens.filter((s) => s.endpointIds.includes(e.endpointId)).map((s) => s.screenId),

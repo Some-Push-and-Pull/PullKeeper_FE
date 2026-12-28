@@ -32,6 +32,7 @@
     {"endpointId":514,"method":"GET","path":"/api/documents/{id}","level":1,"sources":["BROWSER","API_DOC"],"paramNames":["id"],"triggers":["ENTRY"],"elementTexts":[],"elementKinds":[]},
     {"endpointId":515,"method":"GET","path":"/api/documents/{id}/comments","level":1,"sources":["BROWSER"],"paramNames":["id"],"triggers":["ENTRY"],"elementTexts":[],"elementKinds":[]},
     {"endpointId":516,"method":"PATCH","path":"/api/documents/{id}/comments/{commentId}","level":1,"sources":["BROWSER","API_DOC"],"paramNames":["id","commentId","content"],"triggers":["CLICK"],"elementTexts":["댓글 수정"],"elementKinds":["BUTTON"]},
+    {"endpointId":537,"method":"GET","path":"/api/documents/{id}/history","level":1,"addressOnly":true,"sources":["API_DOC"],"paramNames":["id"],"triggers":[],"elementTexts":[],"elementKinds":[]},
     {"endpointId":517,"method":"POST","path":"/api/documents/{id}/share-links","level":1,"sources":["BROWSER"],"paramNames":["id","expiresAt"],"triggers":["CLICK"],"elementTexts":["공유 링크"],"elementKinds":["BUTTON"]},
     {"endpointId":518,"method":"GET","path":"/api/documents/{id}/versions/{versionId}/download","level":1,"sources":["BROWSER"],"paramNames":["id","versionId","file"],"triggers":["CLICK"],"elementTexts":["원본 다운로드"],"elementKinds":["BUTTON"]},
     {"endpointId":519,"method":"GET","path":"/api/documents/{id}/zip","level":1,"sources":["BROWSER"],"paramNames":["id"],"triggers":["CLICK"],"elementTexts":["전체 버전 ZIP"],"elementKinds":["BUTTON"]},
