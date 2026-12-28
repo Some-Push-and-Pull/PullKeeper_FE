@@ -1,0 +1,139 @@
+import { readFileSync } from 'node:fs';
+
+/** 개발용 가짜 서버. `npm run dev:mock`에서만 동작하고 빌드에는 미포함. 응답 모양은 개발 명세서 v8.3과 동일 */
+
+const { screens, endpoints } = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
+
+const RUN_ID = 12;
+const HOST = 'pushme.lab';
+const ROLES = [
+  { roleId: 1, displayName: '관리자', level: 3 },
+  { roleId: 2, displayName: '팀장', level: 2 },
+  { roleId: 3, displayName: '사원', level: 1 },
+  { roleId: 4, displayName: '비로그인', level: 0 },
+];
+
+const METHOD_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+
+const project = {
+  projectId: 1,
+  name: 'PushMe 진단',
+  targetBaseUrl: `https://${HOST}`,
+  currentCrawlRunId: RUN_ID,
+  createdAt: '2026-12-27T09:30:00',
+};
+const projectListItem = { ...project, latestRun: { crawlRunId: RUN_ID, status: 'DONE', createdAt: '2026-12-28T10:00:00' } };
+const projectDetail = {
+  ...project,
+  excludedPaths: ['/logout'],
+  defaultRunMode: 'FULL',
+  updatedAt: '2026-12-27T09:30:00',
+};
+
+/** 고정 조각이 변수보다 앞에 오는 정렬 키. 예: /documents/{id} → documents/~id */
+const sortKey = (path) => path.slice(1).replace(/\{(\w+)\}/g, '~$1');
+
+function access(endpoint, role) {
+  const base = { roleId: role.roleId, unknownReason: null, suspicion: 'NONE' };
+  if (role.level < endpoint.level) return { ...base, result: role.level === 0 ? 'UNAUTHORIZED' : 'FORBIDDEN' };
+  if (endpoint.blocked) return { ...base, result: 'UNKNOWN', unknownReason: 'NOT_SENT' };
+  return { ...base, result: 'ALLOWED' };
+}
+
+const allowed = (role, list = endpoints) => list.filter((e) => access(e, role).result === 'ALLOWED').length;
+
+function screenAccess(screen, role) {
+  if (role.level < screen.level) return role.level === 0 ? 'LOGIN_REDIRECT' : 'DENIED';
+  return screen.path === '/share/{token}' ? 'UNKNOWN' : 'ENTERED';
+}
+
+const views = (screen) =>
+  ROLES.map((r) => ({
+    roleId: r.roleId,
+    access: screenAccess(screen, r),
+    isEstimated: false,
+    unknownReason: null,
+    allowedEndpoints: allowed(r, endpoints.filter((e) => screen.endpointIds.includes(e.endpointId))),
+    allRequestsFailed: false,
+    hasCapture: false,
+  }));
+
+const screenList = () => ({
+  screens: screens.map((s) => ({
+    screenId: s.screenId,
+    routeTemplate: s.path,
+    name: null,
+    segmentCount: s.segmentCount,
+    sortKey: sortKey(s.path),
+    endpointTotal: s.endpointIds.length,
+    views: views(s),
+  })),
+});
+
+const screenDetail = (s) => ({
+  screenId: s.screenId,
+  routeTemplate: s.path,
+  name: null,
+  views: views(s).map((v) => ({ ...v, rawUrl: null, redirectTo: null, blockedUrls: [], capturedAt: null })),
+  endpoints: s.endpointIds
+    .map((id) => endpoints.find((e) => e.endpointId === id))
+    .map(({ endpointId, isCommon = false, triggers, elementTexts, elementKinds }) => ({
+      endpointId,
+      isCommon,
+      triggers,
+      elementTexts,
+      elementKinds,
+    })),
+});
+
+const endpointList = () => ({
+  endpoints: endpoints.map((e) => ({
+    endpointId: e.endpointId,
+    method: e.method,
+    host: HOST,
+    pathTemplate: e.path,
+    folderPath: `/${e.path.split('/')[2]}`,
+    sortKey: `${sortKey(e.path.replace('/api', ''))}#${METHOD_ORDER.indexOf(e.method) + 1}`,
+    isCommon: !!e.isCommon,
+    recordState: e.blocked ? 'REQUEST_ONLY' : 'FULL',
+    sources: e.sources,
+    paramNames: e.paramNames,
+    screenIds: screens.filter((s) => s.endpointIds.includes(e.endpointId)).map((s) => s.screenId),
+    access: ROLES.map((r) => access(e, r)),
+  })),
+});
+
+const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 없습니다.' } });
+
+function route(method, url) {
+  const { pathname } = new URL(url, 'http://mock');
+  // 로그인 확인은 항상 통과. 로그아웃한 뒤 새로 고치면 다시 로그인된 상태
+  if (pathname === '/auth/refresh') return { accessToken: 'mock-token', displayName: 'tester01' };
+  if (pathname === '/auth/logout') return null;
+  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회만 됩니다.' } };
+  if (pathname === '/projects') return { projects: [projectListItem] };
+  if (pathname === '/projects/1') return projectDetail;
+  if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
+  if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();
+
+  const [, id] = /^\/screens\/(\d+)$/.exec(pathname) ?? [];
+  if (id) {
+    const screen = screens.find((s) => s.screenId === Number(id));
+    return screen ? screenDetail(screen) : notFound('SCREEN_NOT_FOUND');
+  }
+  return notFound('NOT_FOUND');
+}
+
+export function mockServer() {
+  return {
+    name: 'pullkeeper-mock',
+    configureServer(server) {
+      server.middlewares.use('/api', (req, res) => {
+        const result = route(req.method, req.url);
+        res.statusCode = result?.error ? result.status : 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(result?.error ? { error: result.error } : { data: result }));
+      });
+    },
+  };
+}

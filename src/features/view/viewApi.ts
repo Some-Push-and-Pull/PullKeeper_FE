@@ -1,0 +1,78 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { api } from '../../api/client';
+
+/** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
+
+export type CollectSource = 'BROWSER' | 'PROBE' | 'API_DOC' | 'MANUAL' | 'KATANA';
+export type AccessResult = 'ALLOWED' | 'UNAUTHORIZED' | 'FORBIDDEN' | 'UNKNOWN';
+export type UnknownReason = 'NOT_SENT' | 'BAD_VALUE' | 'NOT_FOUND' | 'SERVER_ERROR' | 'LOGIN_FAILED';
+export type RecordState = 'FULL' | 'REQUEST_ONLY' | 'ADDRESS_ONLY';
+export type TriggerKind = 'ENTRY' | 'CLICK' | 'SUBMIT' | 'LOGIN';
+
+export interface ScreenSummary {
+  screenId: number;
+  routeTemplate: string;
+  name: string | null;
+}
+
+export interface ScreenEndpoint {
+  endpointId: number;
+  isCommon: boolean;
+  triggers: TriggerKind[];
+  elementTexts: string[];
+  elementKinds: (string | null)[];
+}
+
+export interface ScreenDetail extends ScreenSummary {
+  endpoints: ScreenEndpoint[];
+}
+
+export interface EndpointAccess {
+  roleId: number;
+  result: AccessResult;
+  unknownReason: UnknownReason | null;
+  suspicion: 'NONE' | 'SUSPECT' | 'CHECK' | 'NOTE';
+}
+
+export interface Endpoint {
+  endpointId: number;
+  method: string;
+  host: string;
+  pathTemplate: string;
+  folderPath: string;
+  sortKey: string;
+  isCommon: boolean;
+  recordState: RecordState;
+  sources: CollectSource[];
+  paramNames: string[];
+  screenIds: number[];
+  access: EndpointAccess[];
+}
+
+// 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
+const FIXED = { staleTime: Infinity };
+
+/** 이름 붙이기(4.1.5)로 바뀔 수 있어 다시 받을 수 있게 둠 */
+export const useScreens = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'screens'],
+    queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
+  });
+
+export const useEndpoints = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'endpoints'],
+    queryFn: () => api.get<{ endpoints: Endpoint[] }>(`/crawl-runs/${runId}/endpoints`).then((d) => d.endpoints),
+    ...FIXED,
+  });
+
+/** 화면마다 API를 부르는 계기 조회용. 아직 받지 못한 화면은 결과에서 제외 */
+export const useScreenDetails = (screenIds: number[]) =>
+  useQueries({
+    queries: screenIds.map((id) => ({
+      queryKey: ['screens', id],
+      queryFn: () => api.get<ScreenDetail>(`/screens/${id}`),
+      ...FIXED,
+    })),
+    combine: (results) => results.flatMap((r) => r.data ?? []),
+  });
