@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../api/client';
 
 /** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
@@ -66,13 +66,17 @@ export const useEndpoints = (runId: number) =>
     ...FIXED,
   });
 
-/** 화면마다 API를 부르는 계기 조회용. 아직 받지 못한 화면은 결과에서 제외 */
-export const useScreenDetails = (screenIds: number[]) =>
-  useQueries({
+/** 화면마다 API를 부르는 계기 조회용. 받은 화면만 data에 담고, 실패한 화면이 있으면 isError로 알림 */
+export function useScreenDetails(screenIds: number[]) {
+  const queryClient = useQueryClient();
+  const result = useQueries({
     queries: screenIds.map((id) => ({
       queryKey: ['screens', id],
       queryFn: () => api.get<ScreenDetail>(`/screens/${id}`),
       ...FIXED,
     })),
-    combine: (results) => results.flatMap((r) => r.data ?? []),
+    combine: (results) => ({ data: results.flatMap((r) => r.data ?? []), isError: results.some((r) => r.isError) }),
   });
+  const retry = () => queryClient.refetchQueries({ queryKey: ['screens'], predicate: (q) => q.state.status === 'error' });
+  return { ...result, retry };
+}
