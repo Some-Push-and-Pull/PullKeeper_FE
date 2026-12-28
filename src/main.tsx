@@ -2,10 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
-import { ApiError, setSessionLostHandler } from './api/client';
+import { ApiError, setMemberChangedHandler, setSessionLostHandler } from './api/client';
+import { AuthLayout } from './features/auth/AuthLayout';
 import { clearSession } from './features/auth/authApi';
+import { FindPage } from './features/auth/FindPage';
 import { LoginPage } from './features/auth/LoginPage';
-import { RequireAuth } from './features/auth/RequireAuth';
+import { GuestOnly, RequireAuth } from './features/auth/RequireAuth';
+import { SignupPage } from './features/auth/SignupPage';
 import { CrawlPage } from './features/crawl/CrawlPage';
 import { DashboardPage } from './features/project/DashboardPage';
 import { ProjectLayout } from './features/project/ProjectLayout';
@@ -24,10 +27,25 @@ const queryClient = new QueryClient({
 });
 
 setSessionLostHandler(() => clearSession(queryClient));
+// 이전 회원의 데이터와 쓰던 내용이 남지 않게 화면을 통째로 새로 엶
+setMemberChangedHandler(() => window.location.replace('/projects'));
 
 // 주소는 개발 명세서 C.8과 같다
 const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
+  {
+    element: <AuthLayout />,
+    children: [
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/signup', element: <SignupPage /> },
+        ],
+      },
+      { path: '/find-id', element: <FindPage title="아이디 찾기" /> },
+      { path: '/find-password', element: <FindPage title="비밀번호 찾기" /> },
+    ],
+  },
   {
     element: <RequireAuth />,
     children: [
