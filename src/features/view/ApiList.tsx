@@ -63,12 +63,12 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
         <input
           type="search"
           aria-label="주소나 메서드로 거르기"
-          placeholder="주소로 찾기"
+          placeholder="주소나 메서드로 찾기"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className={`${inputClass()} max-w-80`}
         />
-        <select aria-label="메서드 고르기" value={method} onChange={(e) => setMethod(e.target.value)} className={`${inputClass()} max-w-[124px]`}>
+        <select aria-label="메서드 고르기" value={method} onChange={(e) => setMethod(e.target.value)} className={`${inputClass()} h-9 max-w-[102px] px-2! text-note`}>
           <option value="">모든 메서드</option>
           {METHODS.map((m) => <option key={m}>{m}</option>)}
         </select>
@@ -93,7 +93,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
                 <tr data-group>
                   <th scope="rowgroup" colSpan={API_HEAD.length}>
                     <button type="button" disabled={filtering} aria-expanded={isOpen(folder)} onClick={() => toggle(folder)} className="flex w-full items-center gap-2 text-left">
-                      <span aria-hidden>{isOpen(folder) ? '▾' : '▸'}</span>
+                      <span aria-hidden className="text-note font-normal">{isOpen(folder) ? '▾' : '▸'}</span>
                       <span className="font-mono text-note">{folder}</span>
                       <span className="text-note font-normal">{items.length}개</span>
                     </button>
