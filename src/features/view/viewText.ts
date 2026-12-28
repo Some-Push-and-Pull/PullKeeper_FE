@@ -42,6 +42,11 @@ export function paramText(names: string[]): string {
   return names.length > 3 ? `${names.slice(0, 3).join(', ')} 외 ${names.length - 3}개` : names.join(', ');
 }
 
+/** 카드의 API 수. 고른 역할이 호출할 수 있는 수 / 전체 (4.1.1) */
+export function apiCountText({ views, endpointTotal }: ScreenSummary, roleId: number): string {
+  return `API ${views.find((v) => v.roleId === roleId)?.allowedEndpoints ?? 0} / ${endpointTotal}`;
+}
+
 export type EnterState = 'open' | 'denied' | 'check';
 
 /** 고른 역할로 이 화면에 들어갈 수 있는지 (4.2.2). 지도와 상세가 함께 씀 */

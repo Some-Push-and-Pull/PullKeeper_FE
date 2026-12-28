@@ -14,21 +14,37 @@ export function Status({ tone = 'muted', children }: { tone?: Tone; children: Re
   );
 }
 
-/** 테두리 있는 작은 표시. 예: 본인만(기본), 접근 불가(danger), 확인 필요(warning), 진입 가능(success) */
-export function Tag({ tone, children }: { tone?: Tone; children: ReactNode }) {
-  const box = tone === 'danger' ? 'border-danger-line bg-danger-soft' : 'border-line bg-surface';
-  return <span className={`inline-block rounded border px-[7px] py-px text-xs whitespace-nowrap ${box} ${tone ? TONE[tone] : 'text-ink'}`}>{children}</span>;
+const CHIP: Record<Tone, string> = {
+  muted: 'bg-soft text-muted font-normal',
+  success: 'bg-success-soft text-success font-semibold',
+  warning: 'bg-warning-chip text-warning font-semibold',
+  info: 'bg-info-soft text-info font-medium',
+  danger: 'bg-brand-soft text-danger font-semibold',
+};
+
+/** 옅은 바탕의 작은 표시. 예: 접근 불가(danger), 확인 필요(warning), 진입 가능(success) */
+export function Tag({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
+  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${CHIP[tone]}`}>{children}</span>;
 }
 
+/** 아직 만들지 않은 메뉴 옆의 표시 */
+export const Soon = ({ children }: { children: ReactNode }) => (
+  <span className="rounded bg-soft px-1.5 py-px text-xs font-normal text-muted">{children}</span>
+);
+
 const METHOD: Record<string, string> = {
-  GET: 'text-success',
-  POST: 'text-warning',
-  PUT: 'text-info',
-  PATCH: 'text-purple',
-  DELETE: 'text-danger',
-  OPTIONS: 'text-teal',
+  GET: 'bg-success-soft text-success',
+  POST: 'bg-warning-soft text-warning',
+  PUT: 'bg-info-soft text-info',
+  PATCH: 'bg-purple-soft text-purple',
+  DELETE: 'bg-delete-soft text-delete',
+  OPTIONS: 'bg-teal-soft text-teal',
 };
 
 export function Method({ children }: { children: string }) {
-  return <strong className={`font-mono text-xs font-semibold ${METHOD[children] ?? 'text-muted'}`}>{children}</strong>;
+  return (
+    <strong className={`inline-block min-w-[52px] rounded px-[5px] py-0.5 text-center font-mono text-xs leading-[17px] font-semibold ${METHOD[children] ?? 'bg-soft text-muted'}`}>
+      {children}
+    </strong>
+  );
 }
