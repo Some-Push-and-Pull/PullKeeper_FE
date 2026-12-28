@@ -17,7 +17,7 @@ export function Status({ tone = 'muted', children }: { tone?: Tone; children: Re
 /** 테두리 있는 작은 표시. 예: 본인만(기본), 접근 불가(danger), 확인 필요(warning), 진입 가능(success) */
 export function Tag({ tone, children }: { tone?: Tone; children: ReactNode }) {
   const box = tone === 'danger' ? 'border-danger-line bg-danger-soft' : 'border-line bg-surface';
-  return <span className={`inline-block rounded border px-1.5 text-xs whitespace-nowrap ${box} ${tone ? TONE[tone] : 'text-ink'}`}>{children}</span>;
+  return <span className={`inline-block rounded border px-[7px] py-px text-xs whitespace-nowrap ${box} ${tone ? TONE[tone] : 'text-ink'}`}>{children}</span>;
 }
 
 const METHOD: Record<string, string> = {
