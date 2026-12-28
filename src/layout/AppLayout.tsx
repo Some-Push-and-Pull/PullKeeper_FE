@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useLogout, useSession } from '../features/auth/authApi';
 import { projectHome, useProjects } from '../features/project/projectApi';
 
 const KEY = 'pk-sidebar';
 
-/** 모든 화면이 쓰는 틀. 왼쪽 사이드바와 접기 버튼이 있다 (C.8). 로그인 확인은 로그인 담당이 여기에 넣는다 */
+/** 모든 화면이 쓰는 틀. 왼쪽 사이드바와 접기 버튼이 있다 (C.8). 로그인 확인은 RequireAuth가 먼저 함 */
 export function AppLayout() {
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) !== 'closed');
 
@@ -47,6 +48,24 @@ function Sidebar() {
         </ul>
         <p className="px-3 py-2 text-muted opacity-60">대시보드 (준비 중)</p>
       </nav>
+      <Account />
     </aside>
+  );
+}
+
+function Account() {
+  const { data: session } = useSession();
+  const logout = useLogout();
+
+  return (
+    <div className="border-t border-line px-3 pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate">{session?.displayName}</span>
+        <button type="button" disabled={logout.isPending} onClick={() => logout.mutate()} className="shrink-0 py-1 text-muted hover:text-ink">
+          {logout.isPending ? '로그아웃하는 중' : '로그아웃'}
+        </button>
+      </div>
+      {logout.isError && <p role="alert" className="text-xs text-red-700">로그아웃하지 못했습니다. 다시 시도하세요.</p>}
+    </div>
   );
 }
