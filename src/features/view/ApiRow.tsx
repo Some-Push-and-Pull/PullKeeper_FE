@@ -5,9 +5,9 @@ import type { Endpoint } from './viewApi';
 import { paramText, sourceText } from './viewText';
 
 export const API_HEAD = [
-  { label: '메서드', width: '9%' },
-  { label: '주소', width: '37%' },
-  { label: '부르는 곳', width: '34%' },
+  { label: '메서드', width: '7%' },
+  { label: '주소', width: '42%' },
+  { label: '부르는 곳', width: '31%' },
   { label: '보내는 값', width: '20%' },
 ];
 

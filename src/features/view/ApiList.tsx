@@ -55,21 +55,22 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
     setOpened(opened.includes(folder) ? opened.filter((f) => f !== folder) : [...opened, folder]);
 
   return (
-    <section aria-label="전체 API 목록" className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+    // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 151px은 경로 줄과 프로젝트 상단의 높이
+    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-151px)] space-y-3 bg-surface p-6">
+      <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5">
         <input
           type="search"
           aria-label="주소나 메서드로 거르기"
-          placeholder="주소나 메서드로 거르기"
+          placeholder="주소로 찾기"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className={`${inputClass()} max-w-80`}
         />
-        <select aria-label="메서드 고르기" value={method} onChange={(e) => setMethod(e.target.value)} className={`${inputClass()} max-w-40`}>
+        <select aria-label="메서드 고르기" value={method} onChange={(e) => setMethod(e.target.value)} className={`${inputClass()} max-w-[124px]`}>
           <option value="">모든 메서드</option>
           {METHODS.map((m) => <option key={m}>{m}</option>)}
         </select>
-        <p role="status" className="text-note text-muted">
+        <p role="status" className="text-note">
           {filtering ? `API ${shown.length} / ${endpoints.length}` : `API ${endpoints.length}개`}
         </p>
       </div>
@@ -82,7 +83,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
       )}
 
       {shown.length ? (
-        <Table head={API_HEAD} minWidth={860}>
+        <Table head={API_HEAD} minWidth={860} dense>
           {folders.map((folder) => {
             const items = shown.filter((e) => folderOf(e) === folder);
             return (
@@ -92,7 +93,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
                     <button type="button" disabled={filtering} aria-expanded={isOpen(folder)} onClick={() => toggle(folder)} className="flex w-full items-center gap-2 text-left">
                       <span aria-hidden>{isOpen(folder) ? '▾' : '▸'}</span>
                       <span className="font-mono text-note">{folder}</span>
-                      <span className="text-xs font-normal text-muted">{items.length}개</span>
+                      <span className="text-note font-normal">{items.length}개</span>
                     </button>
                   </th>
                 </tr>
