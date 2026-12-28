@@ -1,6 +1,6 @@
 import { EnterTag } from './ViewTag';
 import type { ScreenSummary } from './viewApi';
-import { enterState } from './viewText';
+import { apiCountText, enterState } from './viewText';
 
 export const CARD_WIDTH = 186;
 export const CARD_HEIGHT = 166;
@@ -16,7 +16,7 @@ interface Props {
   onSelect: () => void;
 }
 
-/** 지도의 화면 하나 (4.1.1). 사진 자리, 주소, 진입 여부를 표시 */
+/** 지도의 화면 하나 (4.1.1). 사진 자리, 주소, API 수, 진입 여부를 표시 */
 export function ScreenCard({ screen, roleId, selected, onSelect }: Props) {
   const state = enterState(screen, roleId);
   // 고른 카드는 테두리가 1px 두꺼워 안쪽 여백을 그만큼 줄임
@@ -27,7 +27,10 @@ export function ScreenCard({ screen, roleId, selected, onSelect }: Props) {
       {/* TODO: 화면 사진 추가 (T29) */}
       <span className={PHOTO} />
       <span title={screen.routeTemplate} className={PATH}>{screen.routeTemplate}</span>
-      {state !== 'open' && <span><EnterTag state={state} /></span>}
+      <span className="flex min-h-[18px] w-full items-center justify-between gap-1 text-xs">
+        <span className="whitespace-nowrap">{apiCountText(screen, roleId)}</span>
+        {state !== 'open' && <EnterTag state={state} />}
+      </span>
     </button>
   );
 }
