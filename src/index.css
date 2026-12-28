@@ -36,6 +36,17 @@
   --color-info: #234a80;
   --color-purple: #56336f;
   --color-teal: #1e5560;
+  /* 메서드와 상태 표시의 옅은 바탕 */
+  --color-success-soft: #e8f1ec;
+  --color-warning-chip: #faf0d8;
+  --color-info-soft: #e9eef6;
+  --color-purple-soft: #f1ebf5;
+  --color-teal-soft: #e6f0f1;
+  /* DELETE 메서드에만 씀 */
+  --color-delete: #c4201d;
+  --color-delete-soft: #fdf1f0;
+  /* 바탕 위에서 또렷해야 하는 선. 예: 화면 이동 선 */
+  --color-line-strong: #a3a6ab;
 
   /* 표 머리 / 설명, 라벨 / 본문 / 구역 제목 / 확인창 제목 / 화면 제목 */
   --text-xs: 12px;
@@ -50,6 +61,16 @@
   --text-lg--line-height: 26px;
   --text-xl: 24px;
   --text-xl--line-height: 36px;
+}
+
+/* 로그인한 뒤의 화면은 목업 색을 씀. 로그인 화면은 위의 값을 그대로 씀 */
+.app-theme {
+  --color-canvas: #ececec;
+  --color-soft: #f4f4f5;
+  --color-danger: #800020;
+  --color-danger-dark: #5f0018;
+  --color-danger-soft: #fdf2f2;
+  --color-danger-line: #efc2c2;
 }
 
 body {

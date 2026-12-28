@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useMatch } from 'react-router-dom';
+import { Soon } from '../components/Badge';
 import { iconButtonClass } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { useLogout, useSession } from '../features/auth/authApi';
@@ -20,7 +21,7 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="app-theme flex min-h-screen bg-canvas">
       <aside className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-line bg-surface px-2.5 pt-3.5 pb-4 ${open ? 'w-56' : 'w-[57px]'}`}>
         <div className="mb-3.5 flex items-center gap-1">
           <button type="button" onClick={toggle} aria-expanded={open} aria-label="왼쪽 메뉴" title={open ? '메뉴 접기' : '메뉴 펴기'} className={iconButtonClass}>
@@ -77,7 +78,7 @@ function Menu() {
       <p className={`${item} text-muted`}>
         <Icon name="chart" />
         <span className="flex-1">대시보드</span>
-        <span className="text-xs">준비 중</span>
+        <Soon>준비 중</Soon>
       </p>
     </nav>
   );
