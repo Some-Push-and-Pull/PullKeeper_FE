@@ -5,7 +5,7 @@ type Props = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: str
 /** 입력칸 모양. textarea와 select에도 씀 */
 export const inputClass = (error?: boolean) =>
   `w-full rounded-md border bg-surface px-3 py-[6px] focus:ring-3 focus:outline-none ${
-    error ? 'border-danger ring-danger-soft' : 'border-line ring-brand-soft focus:border-brand'
+    error ? 'border-danger ring-danger-soft inset-ring inset-ring-danger' : 'border-line ring-brand-ring focus:border-brand'
   }`;
 
 /** 이름표, 입력칸, 안내 글, 오류 문구를 묶은 것. 오류는 칸 아래에 보여 준다 (C.4) */
