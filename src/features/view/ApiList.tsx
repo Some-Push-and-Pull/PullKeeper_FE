@@ -30,9 +30,11 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
 
   const query = text.trim().toLowerCase();
   const filtering = !!query || !!method;
-  const shown = endpoints.filter(
-    (e) => (!method || e.method === method) && `${e.method} ${e.pathTemplate}`.toLowerCase().includes(query),
-  );
+  // "post"처럼 메서드 이름을 그대로 적으면 메서드로만 거름. 주소의 /posts까지 섞이지 않게 함
+  const isMethod = METHODS.includes(query.toUpperCase());
+  const matches = (e: Endpoint) =>
+    isMethod ? e.method.toLowerCase() === query : `${e.method} ${e.pathTemplate}`.toLowerCase().includes(query);
+  const shown = endpoints.filter((e) => (!method || e.method === method) && matches(e));
   const folders = [...new Set(shown.map(folderOf))];
   // 거르는 동안에는 결과가 바로 보이도록 폴더를 모두 펼침
   const isOpen = (folder: string) => filtering || opened.includes(folder);
