@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
-import { ApiError } from './api/client';
+import { ApiError, setSessionLostHandler } from './api/client';
+import { clearSession } from './features/auth/authApi';
+import { LoginPage } from './features/auth/LoginPage';
+import { RequireAuth } from './features/auth/RequireAuth';
 import { CrawlPage } from './features/crawl/CrawlPage';
 import { DashboardPage } from './features/project/DashboardPage';
 import { ProjectLayout } from './features/project/ProjectLayout';
@@ -20,21 +23,29 @@ const queryClient = new QueryClient({
   },
 });
 
+setSessionLostHandler(() => clearSession(queryClient));
+
 // 주소는 개발 명세서 C.8과 같다
 const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
   {
-    element: <AppLayout />,
+    element: <RequireAuth />,
     children: [
-      { path: '/projects', element: <ProjectListPage /> },
-      { path: '/projects/new', element: <ProjectNewPage /> },
       {
-        path: '/projects/:projectId',
-        element: <ProjectLayout />,
+        element: <AppLayout />,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'crawl', element: <CrawlPage /> },
-          { path: 'map', element: <MapPage /> },
-          { path: 'settings', element: <SettingsPage /> },
+          { path: '/projects', element: <ProjectListPage /> },
+          { path: '/projects/new', element: <ProjectNewPage /> },
+          {
+            path: '/projects/:projectId',
+            element: <ProjectLayout />,
+            children: [
+              { index: true, element: <DashboardPage /> },
+              { path: 'crawl', element: <CrawlPage /> },
+              { path: 'map', element: <MapPage /> },
+              { path: 'settings', element: <SettingsPage /> },
+            ],
+          },
         ],
       },
     ],
