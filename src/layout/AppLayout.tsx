@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useMatch } from 'react-router-dom';
+import { Soon } from '../components/Badge';
 import { iconButtonClass } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { useLogout, useSession } from '../features/auth/authApi';
@@ -77,7 +78,7 @@ function Menu() {
       <p className={`${item} text-muted`}>
         <Icon name="chart" />
         <span className="flex-1">대시보드</span>
-        <span className="text-xs">준비 중</span>
+        <Soon>준비 중</Soon>
       </p>
     </nav>
   );
