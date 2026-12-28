@@ -12,9 +12,9 @@ export const GuestOnly = () => <Gate signedIn={false} otherwise="/projects" />;
 function Gate({ signedIn, otherwise }: { signedIn: boolean; otherwise: string }) {
   const session = useSession();
 
-  if (session.isPending) return <main className="p-6"><Loading /></main>;
+  if (session.isPending) return <div className="w-full p-6"><Loading /></div>;
   if (session.isError) {
-    return <main className="p-6"><Failed message="로그인 상태를 확인하지 못했습니다." onRetry={() => session.refetch()} /></main>;
+    return <div className="w-full p-6"><Failed message="로그인 상태를 확인하지 못했습니다." onRetry={() => session.refetch()} /></div>;
   }
   return !!session.data === signedIn ? <Outlet /> : <Navigate to={otherwise} replace />;
 }
