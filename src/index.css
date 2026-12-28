@@ -20,6 +20,8 @@
   --color-brand: #800020;
   --color-brand-dark: #5f0018;
   --color-brand-soft: #f6e8eb;
+  /* 입력칸을 눌렀을 때 바깥 테두리 */
+  --color-brand-ring: #eedde1;
   --color-on-brand: #ffffff;
 
   /* 상태. danger는 오류와 삭제 */
