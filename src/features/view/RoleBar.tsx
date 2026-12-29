@@ -6,20 +6,20 @@ import { useViewParams } from './useViewParams';
 import { useSummary, type RunSummary } from './viewApi';
 import { roleCountText, summaryText } from './viewText';
 
-/** 역할로 보기와 상단 요약 (4.2.1). 역할은 여기서만 바꿈 */
+/** 상단 요약과 역할로 보기 (4.2.1). 역할은 여기서만 바꿈 */
 export function RoleBar({ runId }: { runId: number }) {
   const summary = useSummary(runId);
 
   return (
-    // 높이 53px은 MapView와 ApiList의 높이 계산에도 쓰임
-    <div className="-mx-6 -mt-6 mb-6 flex h-[53px] items-center gap-3 border-b border-line bg-surface px-5 text-note">
-      <strong className="shrink-0">역할로 보기</strong>
+    // 높이 60px은 MapView와 ApiList의 높이 계산에도 쓰임
+    <div className="-mx-6 -mt-6 mb-6 flex h-[60px] items-center gap-3 border-b border-line bg-surface px-5 text-note">
+      <h2 className="shrink-0 text-base font-bold">API 시각화</h2>
       {summary.isPending ? (
-        <div role="status" aria-label="역할을 불러오는 중" className="flex animate-pulse gap-1.5 motion-reduce:animate-none">
+        <div role="status" aria-label="역할을 불러오는 중" className="ml-auto flex animate-pulse gap-1.5 motion-reduce:animate-none">
           {[1, 2, 3].map((n) => <span key={n} className="h-8 w-20 rounded-md bg-soft" />)}
         </div>
       ) : summary.isError ? (
-        <div role="alert" className="flex items-center gap-3">
+        <div role="alert" className="ml-auto flex items-center gap-3">
           <span className="text-danger">역할 정보를 불러오지 못했습니다.</span>
           <Button variant="secondary" onClick={() => summary.refetch()}>다시 시도</Button>
         </div>
@@ -38,37 +38,36 @@ function Roles({ runId, summary }: { runId: number; summary: RunSummary }) {
 
   return (
     <>
+      {picked && <p className="max-w-[45%] shrink-0 truncate" title={summaryText(summary, picked)}>{summaryText(summary, picked)}</p>}
       <div ref={box} className="relative min-w-0 flex-1 overflow-hidden">
         {/* 목록으로 바뀐 뒤에도 너비를 재야 해서 지우지 않고 감춤 */}
-        <div ref={list} role="group" aria-label="역할로 보기" className={`flex w-max gap-1.5 ${isOver ? 'invisible' : ''}`}>
-          {summary.roles.map((r) => (
-            <button
-              key={r.roleId}
-              type="button"
-              aria-pressed={r.roleId === roleId}
-              title={`${r.displayName}, 호출 가능한 API ${roleCountText(r)}`}
-              onClick={() => change({ role: r.roleId })}
-              className={`flex h-8 items-center gap-1.5 rounded-md border px-3 ${
-                r.roleId === roleId ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-line hover:bg-soft'
-              }`}
-            >
-              <span className="max-w-40 truncate">{r.displayName}</span>
-              <span className={r.loginFailed ? 'text-warning' : ''}>{roleCountText(r)}</span>
-            </button>
-          ))}
+        <div ref={list} className={`ml-auto flex w-max items-center gap-3 ${isOver ? 'invisible' : ''}`}>
+          <strong>역할로 보기</strong>
+          <div role="group" aria-label="역할로 보기" className="flex rounded-md bg-canvas p-0.5">
+            {summary.roles.map((r) => (
+              <button
+                key={r.roleId}
+                type="button"
+                aria-pressed={r.roleId === roleId}
+                title={`${r.displayName}, 호출 가능한 API ${roleCountText(r)}`}
+                onClick={() => change({ role: r.roleId })}
+                className={`flex h-8 items-center gap-1.5 rounded-md px-3 -outline-offset-2 ${r.roleId === roleId ? 'bg-brand text-on-brand' : 'hover:bg-line'}`}
+              >
+                <span className="max-w-40 truncate">{r.displayName}</span>
+                <strong className={r.loginFailed && r.roleId !== roleId ? 'text-warning' : ''}>{roleCountText(r)}</strong>
+              </button>
+            ))}
+          </div>
         </div>
         {isOver && (
-          <select
-            aria-label="역할로 보기"
-            value={roleId}
-            onChange={(e) => change({ role: e.target.value })}
-            className={`${inputClass()} absolute inset-y-0 left-0 h-8 max-w-64 py-0!`}
-          >
-            {summary.roles.map((r) => <option key={r.roleId} value={r.roleId}>{r.displayName} ({roleCountText(r)})</option>)}
-          </select>
+          <label className="absolute inset-0 flex items-center justify-end gap-3">
+            <strong className="shrink-0">역할로 보기</strong>
+            <select value={roleId} onChange={(e) => change({ role: e.target.value })} className={`${inputClass()} h-8 max-w-64 py-0!`}>
+              {summary.roles.map((r) => <option key={r.roleId} value={r.roleId}>{r.displayName} ({roleCountText(r)})</option>)}
+            </select>
+          </label>
         )}
       </div>
-      {picked && <p className="max-w-[50%] shrink-0 truncate text-muted" title={summaryText(summary, picked)}>{summaryText(summary, picked)}</p>}
     </>
   );
 }
