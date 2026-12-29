@@ -28,15 +28,24 @@ export interface Session {
 // 액세스 토큰은 메모리에만 둠. 새로 고침하면 쿠키(pk_refresh)로 다시 받음 (1.1.3)
 let accessToken: string | null = null;
 let refreshing: Promise<Session> | null = null;
+// 지금 화면의 회원. 아이디(displayName)는 겹치지 않고 바뀌지 않음 (1.2.1)
+let member: string | null = null;
 let onSessionLost = () => {};
+let onMemberChanged = () => {};
 
-export const setAccessToken = (token: string | null) => {
-  accessToken = token;
-};
+function keep(session: Session | null) {
+  accessToken = session?.accessToken ?? null;
+  member = session?.displayName ?? null;
+}
 
 /** 토큰을 다시 받아도 401일 때 부를 함수 등록 */
 export const setSessionLostHandler = (handler: () => void) => {
   onSessionLost = handler;
+};
+
+/** 다른 탭에서 다른 회원으로 로그인한 것을 알았을 때 부를 함수 등록 */
+export const setMemberChangedHandler = (handler: () => void) => {
+  onMemberChanged = handler;
 };
 
 /** 여러 탭이 같은 쿠키를 함께 쓰므로 토큰을 바꾸는 요청은 탭끼리도 차례로 처리함 */
@@ -47,7 +56,9 @@ const inOrder = <T>(run: () => Promise<T>): Promise<T> =>
 export function refreshSession(): Promise<Session> {
   refreshing ??= inOrder(() => json<Session>('POST', '/auth/refresh'))
     .then((session) => {
-      accessToken = session.accessToken;
+      const changed = member !== null && member !== session.displayName;
+      keep(session);
+      if (changed) onMemberChanged();
       return session;
     })
     .finally(() => {
@@ -56,10 +67,17 @@ export function refreshSession(): Promise<Session> {
   return refreshing;
 }
 
+/** 로그인(AUTH-002) */
+export async function startSession(body: { loginId: string; password: string }): Promise<Session> {
+  const session = await inOrder(() => json<Session>('POST', '/auth/login', body));
+  keep(session);
+  return session;
+}
+
 /** 로그아웃(AUTH-004). 성공해야 쿠키가 지워지므로 토큰은 그 뒤에 비움 */
 export async function endSession(): Promise<void> {
   await inOrder(() => send('POST', '/auth/logout'));
-  accessToken = null;
+  keep(null);
 }
 
 function call(method: string, path: string, body?: unknown): Promise<Response> {
@@ -84,12 +102,16 @@ async function renew(usedToken: string | null): Promise<boolean> {
 /** 응답을 그대로 돌려준다. 사진이나 엑셀처럼 JSON이 아닌 것을 받을 때 쓴다. 예: (await send('GET', url)).blob() */
 export async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const usedToken = accessToken;
+  const sentBy = member;
   let res = await call(method, path, body);
   // 로그인 주소(/auth/)의 401은 비밀번호 틀림 같은 답이라 토큰을 다시 받지 않음
   if (res.status === 401 && !path.startsWith('/auth/')) {
-    if (await renew(usedToken)) res = await call(method, path, body);
+    const renewed = await renew(usedToken);
+    // 이전 회원이 누른 저장이 새 회원의 것으로 처리되지 않게 다시 보내지 않음
+    if (sentBy !== null && member !== null && member !== sentBy) throw new ApiError(401, 'MEMBER_CHANGED', '다른 계정으로 로그인되었습니다.');
+    if (renewed) res = await call(method, path, body);
     if (res.status === 401) {
-      accessToken = null;
+      keep(null);
       onSessionLost();
     }
   }
