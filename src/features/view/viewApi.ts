@@ -34,7 +34,8 @@ export interface ScreenView {
   roleId: number;
   access: ScreenAccess;
   isEstimated: boolean;
-  unknownReason: UnknownReason | null;
+  /** 판정하지 못한 이유. 화면에 그대로 보여 줄 글자 */
+  unknownReason: string | null;
   allowedEndpoints: number;
   allRequestsFailed: boolean;
   hasCapture: boolean;
@@ -150,6 +151,14 @@ export const useScreens = (runId: number) =>
   useQuery({
     queryKey: ['crawl-runs', runId, 'screens'],
     queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
+  });
+
+/** 화면 하나가 부르는 API (4.3.1). 메서드, 주소, 권한은 useEndpoints에서 번호로 찾음 */
+export const useScreenDetail = (screenId: number) =>
+  useQuery({
+    queryKey: ['screens', screenId],
+    queryFn: () => api.get<ScreenDetail>(`/screens/${screenId}`),
+    ...FIXED,
   });
 
 /** 지도용 작은 화면 사진 (4.1.4). 역할마다 따로 기억해 다시 고를 때 또 받지 않음 */
