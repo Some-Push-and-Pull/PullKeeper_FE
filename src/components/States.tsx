@@ -6,7 +6,7 @@ import { Icon, type IconName } from './Icon';
 
 /** 로딩, 빈 화면, 오류는 모든 화면이 이 세 개를 쓴다 (C.8) */
 
-const BOX = 'flex min-h-44 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface p-6 text-center';
+const BOX = 'flex flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface p-6 text-center';
 
 /** 표와 같은 줄 높이의 자리 표시 */
 export function Loading({ rows = 3 }: { rows?: number }) {
@@ -23,10 +23,10 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** 없다는 사실 한 줄(title), 보조 설명(note), 다음에 할 일 버튼 하나(children) */
-export function Empty({ icon, title, note, children }: { icon?: IconName; title?: string; note?: string; children?: ReactNode }) {
+/** 없다는 사실 한 줄(title), 보조 설명(note), 다음에 할 일 버튼 하나(children). 화면 전체가 비었으면 tall로 상자를 키움 */
+export function Empty({ icon, title, note, tall, children }: { icon?: IconName; title?: string; note?: string; tall?: boolean; children?: ReactNode }) {
   return (
-    <div className={BOX}>
+    <div className={`${BOX} ${tall ? 'min-h-[420px]' : 'min-h-44'}`}>
       {icon && (
         <span className="mb-2.5 flex size-14 items-center justify-center rounded-lg bg-brand-soft text-brand">
           <Icon name={icon} size={28} />
@@ -39,20 +39,30 @@ export function Empty({ icon, title, note, children }: { icon?: IconName; title?
   );
 }
 
+/** 저장했다는 안내 줄 */
+export function Saved({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="flex items-center gap-2.5 rounded-md bg-success-soft px-4 py-3 font-medium text-success">
+      <Icon name="check" />
+      {children}
+    </p>
+  );
+}
+
 /** message는 "무엇을 불러오지 못했습니다." error를 함께 주면 상태 코드에 맞는 안내로 바꿈 (C.4) */
 export function Failed({ message, error, onRetry }: { message: string; error?: unknown; onRetry: () => void }) {
   const status = error instanceof ApiError ? error.status : 0;
   if (status === 404) {
     return (
-      <div role="alert" className={BOX}>
+      <div role="alert" className={`${BOX} min-h-44`}>
         <p className="font-semibold">찾을 수 없습니다.</p>
         <Link to="/projects" className={`${buttonClass('secondary')} mt-3`}>목록으로 가기</Link>
       </div>
     );
   }
-  if (status === 403) return <div role="alert" className={BOX}><p className="font-semibold">권한이 없습니다.</p></div>;
+  if (status === 403) return <div role="alert" className={`${BOX} min-h-44`}><p className="font-semibold">권한이 없습니다.</p></div>;
   return (
-    <div role="alert" className={BOX}>
+    <div role="alert" className={`${BOX} min-h-44`}>
       <p className="font-semibold">{message}</p>
       <p className="text-note text-muted">{status === 409 ? (error as ApiError).message : '잠시 후 다시 시도하세요.'}</p>
       <Button variant="secondary" onClick={onRetry} className="mt-3">다시 시도</Button>
