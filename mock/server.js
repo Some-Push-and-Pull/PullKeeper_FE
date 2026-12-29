@@ -59,6 +59,21 @@ const screenList = () => ({
   })),
 });
 
+/** 상단 요약과 역할별 호출 가능 API 수 (VIEW-001) */
+const summary = () => ({
+  defaultRoleId: ROLES[0].roleId,
+  screenTotal: screens.length,
+  endpointTotal: endpoints.length,
+  sources: [...new Set(endpoints.flatMap((e) => e.sources))],
+  roles: ROLES.map((r) => ({
+    roleId: r.roleId,
+    displayName: r.displayName,
+    enteredScreens: screens.filter((s) => screenAccess(s, r) === 'ENTERED').length,
+    allowedEndpoints: allowed(r),
+    loginFailed: false,
+  })),
+});
+
 const screenDetail = (s) => ({
   screenId: s.screenId,
   routeTemplate: s.path,
@@ -99,6 +114,7 @@ function route(method, url, body) {
   const saving = method === 'POST' && pathname === '/projects';
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회와 프로젝트 생성만 됩니다.' } };
+  if (pathname === `/crawl-runs/${RUN_ID}/summary`) return summary();
   if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
   if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();
 
