@@ -1,4 +1,4 @@
-import type { BlockReason, CollectSource, ParamLocation, ScreenEndpoint, ScreenSummary } from './viewApi';
+import type { BlockReason, CollectSource, ParamLocation, RoleSummary, RunSummary, ScreenEndpoint, ScreenSummary } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
 
@@ -45,6 +45,20 @@ export function paramText(names: string[]): string {
 /** 카드의 API 수. 고른 역할이 호출할 수 있는 수 / 전체 (4.1.1) */
 export function apiCountText({ views, endpointTotal }: ScreenSummary, roleId: number): string {
   return `API ${views.find((v) => v.roleId === roleId)?.allowedEndpoints ?? 0} / ${endpointTotal}`;
+}
+
+/** 역할 버튼의 숫자. 로그인에 실패하면 권한이 없는 역할처럼 보이지 않게 "확인 필요"로 표시 (4.2.1) */
+export const roleCountText = ({ loginFailed, allowedEndpoints }: RoleSummary): string =>
+  loginFailed || allowedEndpoints === null ? '확인 필요' : String(allowedEndpoints);
+
+/** 상단 요약. 예: 화면 14 / 17, API 34 / 39, 출처 화면, 탐침 (4.2.1) */
+export function summaryText({ screenTotal, endpointTotal, sources, roles }: RunSummary, role: RoleSummary): string {
+  // 화면 진입 결과가 저장되기 전(T12)에는 모든 역할이 0이라 전체 수만 표시
+  const isKnown = roles.some((r) => r.enteredScreens > 0);
+  const screens = role.loginFailed ? '확인 필요' : isKnown ? `${role.enteredScreens} / ${screenTotal}` : screenTotal;
+  const count = roleCountText(role);
+  const apis = count === '확인 필요' ? count : `${count} / ${endpointTotal}`;
+  return `화면 ${screens}, API ${apis}, 출처 ${sourceText(sources)}`;
 }
 
 export type EnterState = 'open' | 'denied' | 'check';
