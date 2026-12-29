@@ -4,7 +4,7 @@ type Common = { label: string; hint?: ReactNode; error?: string };
 
 /** 입력칸 모양. textarea와 select에도 씀 */
 export const inputClass = (error?: boolean) =>
-  `w-full rounded-md border px-3 py-[6px] focus:ring-3 focus:outline-none! ${
+  `w-full rounded-md border px-3 py-[6px] focus:ring-3 ${
     error ? 'border-danger bg-danger-soft ring-brand-ring inset-ring-[0.5px] inset-ring-danger' : 'border-line bg-surface ring-brand-ring focus:border-brand'
   }`;
 
@@ -23,7 +23,7 @@ export function AreaField({ label, hint, error, className, ...props }: TextareaH
   const id = useId();
   return (
     <Wrap id={id} label={label} required={props.required} hint={hint} error={error} className={className}>
-      <textarea id={id} aria-invalid={!!error} aria-describedby={error || hint ? `${id}-note` : undefined} className={`${inputClass(!!error)} block py-2.5`} {...props} />
+      <textarea id={id} aria-invalid={!!error} aria-describedby={error || hint ? `${id}-note` : undefined} className={`${inputClass(!!error)} block h-[104px] py-2.5!`} {...props} />
     </Wrap>
   );
 }
