@@ -12,7 +12,7 @@ export function RoleBar({ runId }: { runId: number }) {
 
   return (
     // 높이 60px은 MapView와 ApiList의 높이 계산에도 쓰임
-    <div className="-mx-6 -mt-6 mb-6 flex h-[60px] items-center gap-3 border-b border-line bg-surface px-5 text-note">
+    <div className="-mx-6 -mt-6 mb-6 flex h-[60px] items-center gap-3 bg-surface px-6 text-note">
       <h2 className="shrink-0 text-base font-bold">API 시각화</h2>
       {summary.isPending ? (
         <div role="status" aria-label="역할을 불러오는 중" className="ml-auto flex animate-pulse gap-1.5 motion-reduce:animate-none">
@@ -42,7 +42,7 @@ function Roles({ runId, summary }: { runId: number; summary: RunSummary }) {
       <div ref={box} className="relative min-w-0 flex-1 overflow-hidden">
         {/* 목록으로 바뀐 뒤에도 너비를 재야 해서 지우지 않고 감춤 */}
         <div ref={list} className={`ml-auto flex w-max items-center gap-3 ${isOver ? 'invisible' : ''}`}>
-          <strong>역할로 보기</strong>
+          <span>역할로 보기</span>
           <div role="group" aria-label="역할로 보기" className="flex rounded-md bg-canvas p-0.5">
             {summary.roles.map((r) => (
               <button
@@ -51,7 +51,7 @@ function Roles({ runId, summary }: { runId: number; summary: RunSummary }) {
                 aria-pressed={r.roleId === roleId}
                 title={`${r.displayName}, 호출 가능한 API ${roleCountText(r)}`}
                 onClick={() => change({ role: r.roleId })}
-                className={`flex h-8 items-center gap-1.5 rounded-md px-3 -outline-offset-2 ${r.roleId === roleId ? 'bg-brand text-on-brand' : 'hover:bg-line'}`}
+                className={`flex h-8 items-center gap-1.5 rounded-md px-3 text-sm -outline-offset-2 ${r.roleId === roleId ? 'bg-brand text-on-brand' : 'hover:bg-line'}`}
               >
                 <span className="max-w-40 truncate">{r.displayName}</span>
                 <strong className={r.loginFailed && r.roleId !== roleId ? 'text-warning' : ''}>{roleCountText(r)}</strong>
@@ -61,7 +61,7 @@ function Roles({ runId, summary }: { runId: number; summary: RunSummary }) {
         </div>
         {isOver && (
           <label className="absolute inset-0 flex items-center justify-end gap-3">
-            <strong className="shrink-0">역할로 보기</strong>
+            <span className="shrink-0">역할로 보기</span>
             <select value={roleId} onChange={(e) => change({ role: e.target.value })} className={`${inputClass()} h-8 max-w-64 py-0!`}>
               {summary.roles.map((r) => <option key={r.roleId} value={r.roleId}>{r.displayName} ({roleCountText(r)})</option>)}
             </select>
