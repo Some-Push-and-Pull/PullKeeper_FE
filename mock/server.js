@@ -1,3 +1,4 @@
+import { captureImage, hasCapture } from './captures.js';
 import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
@@ -44,7 +45,7 @@ const views = (screen) =>
     unknownReason: null,
     allowedEndpoints: allowed(r, endpoints.filter((e) => screen.endpointIds.includes(e.endpointId))),
     allRequestsFailed: false,
-    hasCapture: false,
+    hasCapture: hasCapture(screen, r.roleId, screenAccess(screen, r)),
   }));
 
 const screenList = () => ({
@@ -124,6 +125,14 @@ function route(method, url, body) {
     return screen ? screenDetail(screen) : notFound('SCREEN_NOT_FOUND');
   }
 
+  const [, screenId, captureRoleId] = /^\/screens\/(\d+)\/captures\/(\d+)$/.exec(pathname) ?? [];
+  if (screenId) {
+    const screen = screens.find((s) => s.screenId === Number(screenId));
+    const role = ROLES.find((r) => r.roleId === Number(captureRoleId));
+    if (!screen || !role || !hasCapture(screen, role.roleId, screenAccess(screen, role))) return notFound('CAPTURE_NOT_FOUND');
+    return { image: captureImage(screen, role, screenAccess(screen, role)) };
+  }
+
   const [, endpointId] = /^\/endpoints\/(\d+)$/.exec(pathname) ?? [];
   if (endpointId) {
     const roleId = new URL(url, 'http://mock').searchParams.get('roleId');
@@ -144,6 +153,11 @@ export function mockServer() {
         const isAuth = req.url.startsWith('/auth/');
         const body = await json(req).catch(() => ({}));
         const result = isAuth ? authRoute(req.url, body) : route(req.method, req.url, body);
+        if (result?.image) {
+          res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+          res.end(result.image.trim());
+          return;
+        }
         res.statusCode = result?.error ? result.status : 200;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify(result?.error ? { error: result.error } : { data: result }));
