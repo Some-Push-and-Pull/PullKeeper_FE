@@ -69,6 +69,18 @@ export function summaryText({ screenTotal, endpointTotal, sources, roles }: RunS
   return `화면 ${screens}, API ${apis}, 출처 ${sourceText(sources)}`;
 }
 
+/** 상세에 보여 줄 접근 불가나 확인 필요의 이유 (4.3.1). 들어갈 수 있거나 이유를 모르면 null */
+export function screenNotice({ views }: ScreenSummary, roleId: number): string | null {
+  const view = views.find((v) => v.roleId === roleId);
+  const denied = {
+    LOGIN_REDIRECT: '로그인 화면으로 이동합니다.',
+    DENIED: view?.isEstimated ? '이 역할에서만 404 화면이 나와 접근 불가로 추정했습니다.' : '접근 권한이 없다는 안내 화면이 나옵니다.',
+  };
+  if (view?.access === 'LOGIN_REDIRECT' || view?.access === 'DENIED') return `${denied[view.access]} 아래 API는 같은 역할로 직접 불러 본 결과입니다.`;
+  if (view?.allRequestsFailed) return '이 화면에서 부른 요청이 모두 실패했습니다. 실제로 없는 화면일 수 있습니다.';
+  return view?.access === 'UNKNOWN' ? view.unknownReason : null;
+}
+
 export type EnterState = 'open' | 'denied' | 'check';
 
 /** 고른 역할로 이 화면에 들어갈 수 있는지 (4.2.2). 지도와 상세가 함께 씀 */
