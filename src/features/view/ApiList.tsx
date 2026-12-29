@@ -60,8 +60,8 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
     setOpened(opened.includes(folder) ? opened.filter((f) => f !== folder) : [...opened, folder]);
 
   return (
-    // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 151px은 경로 줄과 프로젝트 상단의 높이
-    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-151px)] space-y-3 bg-surface p-6">
+    // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 204px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
+    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-204px)] space-y-3 bg-surface p-6">
       <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5">
         <input
           type="search"
