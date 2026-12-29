@@ -28,6 +28,7 @@ export function ScreenPhoto({ screen, roleId, isDenied }: Props) {
 
 function Photo({ photo, isDenied }: { photo: Blob; isDenied: boolean }) {
   const img = useRef<HTMLImageElement>(null);
+  const [isBroken, setIsBroken] = useState(false);
 
   useLayoutEffect(() => {
     const url = URL.createObjectURL(photo);
@@ -35,8 +36,19 @@ function Photo({ photo, isDenied }: { photo: Blob; isDenied: boolean }) {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
+  // 받은 파일이 깨져 있으면 사진을 받지 못한 것과 같게 표시
+  if (isBroken) return '확인 필요';
+
   // 바로 아래에 주소가 있어 alt는 비움. 끌면 지도 대신 사진이 끌리지 않게 함
-  return <img ref={img} alt="" draggable={false} className={`size-full object-cover object-top ${isDenied ? 'opacity-60 grayscale' : ''}`} />;
+  return (
+    <img
+      ref={img}
+      alt=""
+      draggable={false}
+      onError={() => setIsBroken(true)}
+      className={`size-full object-cover object-top ${isDenied ? 'opacity-45 grayscale' : ''}`}
+    />
+  );
 }
 
 /** 지도에서 한 번이라도 보였는지. 보이는 카드의 사진부터 받는 데 사용 */
