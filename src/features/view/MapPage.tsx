@@ -3,6 +3,7 @@ import { Empty } from '../../components/States';
 import { useProject } from '../project/projectApi';
 import { ApiList } from './ApiList';
 import { MapView } from './MapView';
+import { RoleBar } from './RoleBar';
 import { useViewParams } from './useViewParams';
 import { ViewMenu } from './ViewMenu';
 
@@ -17,6 +18,7 @@ export function MapPage() {
   return (
     <>
       <ViewMenu />
+      <RoleBar runId={runId} />
       {view === 'list' ? <ApiList runId={runId} /> : <MapView runId={runId} />}
     </>
   );
