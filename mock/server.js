@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { json } from 'node:stream/consumers';
+import { authRoute } from './auth.js';
 
 /** 개발용 가짜 서버. `npm run dev:mock`에서만 동작하고 빌드에는 미포함. 응답 모양은 개발 명세서 v8.3과 동일 */
 
@@ -107,9 +109,6 @@ const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 �
 
 function route(method, url) {
   const { pathname } = new URL(url, 'http://mock');
-  // 로그인 확인은 항상 통과. 로그아웃한 뒤 새로 고치면 다시 로그인된 상태
-  if (pathname === '/auth/refresh') return { accessToken: 'mock-token', displayName: 'tester01' };
-  if (pathname === '/auth/logout') return null;
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회만 됩니다.' } };
   if (pathname === '/projects') return { projects: [projectListItem] };
   if (pathname === '/projects/1') return projectDetail;
@@ -128,8 +127,9 @@ export function mockServer() {
   return {
     name: 'pullkeeper-mock',
     configureServer(server) {
-      server.middlewares.use('/api', (req, res) => {
-        const result = route(req.method, req.url);
+      server.middlewares.use('/api', async (req, res) => {
+        const isAuth = req.url.startsWith('/auth/');
+        const result = isAuth ? authRoute(req.url, await json(req).catch(() => ({}))) : route(req.method, req.url);
         res.statusCode = result?.error ? result.status : 200;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify(result?.error ? { error: result.error } : { data: result }));
