@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { paramRows, requestBody } from './exchangeText';
+import { paramRows, prettyJson, requestBody } from './exchangeText';
 import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
 
 const exchange = (values: Partial<Exchange>) =>
@@ -50,4 +50,15 @@ test('multipart는 이름과 값으로 나누고 파일은 이름만 표시', ()
     '--x\r\nContent-Disposition: form-data; name="files"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n<binary>\r\n--x--\r\n';
   const body = requestBody(exchange({ reqBodyType: 'MULTIPART', reqBody, reqHeaders: { 'content-type': 'multipart/form-data; boundary=x' } }));
   expect(body).toEqual({ type: 'multipart/form-data', text: 'title: 첫 줄\n--- 둘째 줄\nfiles: a.pdf (파일)' });
+});
+
+test('Pretty는 줄만 나누고 숫자와 칸의 순서를 바꾸지 않음', () => {
+  expect(prettyJson('{"id":7234567890123456789,"price":10.0}')).toBe('{\n  "id": 7234567890123456789,\n  "price": 10.0\n}');
+  expect(prettyJson('{"b":1e2,"2":-0.50,"1":[],"a":{}, "a":[ ]}')).toBe('{\n  "b": 1e2,\n  "2": -0.50,\n  "1": [],\n  "a": {},\n  "a": []\n}');
+  expect(prettyJson('{"글":"a, b: {\\"c\\"} [1]\\\\","n":null}')).toBe('{\n  "글": "a, b: {\\"c\\"} [1]\\\\",\n  "n": null\n}');
+  expect(prettyJson('7234567890123456789')).toBe('7234567890123456789');
+  expect(prettyJson('{"a":')).toBeNull();
+
+  const plain = { list: [1, 'a', true, null, [], {}, [[2], { b: 'c' }]], text: '줄\n바꿈 "따옴표" \\' };
+  expect(prettyJson(JSON.stringify(plain))).toBe(JSON.stringify(plain, null, 2));
 });

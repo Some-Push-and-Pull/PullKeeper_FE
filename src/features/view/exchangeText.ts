@@ -70,13 +70,36 @@ export function paramRows({ params, exchanges, pathTemplate }: EndpointDetail, i
   });
 }
 
-/** JSON이면 줄을 맞춘 글자, 아니면 null */
+const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g;
+
+/** JSON이면 줄을 맞춘 글자, 아니면 null. 큰 숫자와 10.0이 바뀌지 않게 값은 원문 그대로 두고 줄만 나눔 */
 export function prettyJson(text: string): string | null {
   try {
-    return JSON.stringify(JSON.parse(text), null, 2);
+    JSON.parse(text);
   } catch {
     return null;
   }
+
+  const tokens = text.match(JSON_TOKEN) ?? [];
+  let depth = 0;
+  const line = () => `\n${'  '.repeat(depth)}`;
+  const isOpen = (token?: string) => token === '{' || token === '[';
+  const isClose = (token?: string) => token === '}' || token === ']';
+  return tokens
+    .map((token, i) => {
+      if (token === ':') return ': ';
+      if (token === ',') return `,${line()}`;
+      if (isOpen(token)) {
+        depth += 1;
+        return isClose(tokens[i + 1]) ? token : token + line();
+      }
+      if (isClose(token)) {
+        depth -= 1;
+        return isOpen(tokens[i - 1]) ? token : line() + token;
+      }
+      return token;
+    })
+    .join('');
 }
 
 /** multipart 원문을 첫 줄의 구분선으로 나눔. 파일은 내용이 저장되지 않아 이름만 표시 */
