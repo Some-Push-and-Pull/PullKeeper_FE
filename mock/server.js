@@ -1,3 +1,4 @@
+import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
 import { authRoute, currentMember } from './auth.js';
@@ -105,6 +106,16 @@ function route(method, url, body) {
   if (id) {
     const screen = screens.find((s) => s.screenId === Number(id));
     return screen ? screenDetail(screen) : notFound('SCREEN_NOT_FOUND');
+  }
+
+  const [, endpointId] = /^\/endpoints\/(\d+)$/.exec(pathname) ?? [];
+  if (endpointId) {
+    const roleId = new URL(url, 'http://mock').searchParams.get('roleId');
+    if (!roleId) return { status: 400, error: { code: 'VALIDATION_ERROR', message: 'roleId가 필요합니다.' } };
+    const endpoint = endpoints.find((e) => e.endpointId === Number(endpointId));
+    if (!endpoint) return notFound('ENDPOINT_NOT_FOUND');
+    const role = ROLES.find((r) => r.roleId === Number(roleId));
+    return role ? endpointDetail(endpoint, role, access(endpoint, role), HOST) : notFound('ROLE_NOT_FOUND');
   }
   return notFound('NOT_FOUND');
 }

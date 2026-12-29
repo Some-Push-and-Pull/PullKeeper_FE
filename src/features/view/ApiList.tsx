@@ -43,6 +43,9 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
   const screens = useScreens(runId);
   const details = useScreenDetails([...new Set(shown.filter((e) => isOpen(folderOf(e))).flatMap((e) => e.screenIds))]);
 
+  // TODO: "역할로 보기"에서 고른 역할로 바꾸기 (T35). 지금은 첫 번째 역할
+  const roleId = endpoints[0]?.access[0]?.roleId ?? 0;
+
   const callersOf = (e: Endpoint) =>
     e.screenIds.map((id) => {
       const found = details.data.find((d) => d.screenId === id)?.endpoints.find((x) => x.endpointId === e.endpointId);
@@ -99,7 +102,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
                     </button>
                   </th>
                 </tr>
-                {isOpen(folder) && items.map((e) => <ApiRow key={e.endpointId} endpoint={e} callers={callersOf(e)} />)}
+                {isOpen(folder) && items.map((e) => <ApiRow key={e.endpointId} endpoint={e} roleId={roleId} callers={callersOf(e)} />)}
               </Fragment>
             );
           })}
