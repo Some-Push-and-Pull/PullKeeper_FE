@@ -47,7 +47,7 @@ export function AuthTitle({ title, note }: { title: ReactNode; note?: ReactNode 
 export function AuthNotice({ icon, muted, title, note }: { icon: IconName; muted?: boolean; title: ReactNode; note?: ReactNode }) {
   return (
     <>
-      <span className={`mb-[18px] flex size-10 items-center justify-center rounded-full ${muted ? 'bg-soft text-muted' : 'bg-brand-soft text-brand'}`}>
+      <span className={`mb-[18px] flex size-10 items-center justify-center rounded-full ${muted ? 'bg-track text-muted' : 'bg-brand-soft text-brand'}`}>
         <Icon name={icon} size={20} stroke={2} />
       </span>
       <div role="status">
