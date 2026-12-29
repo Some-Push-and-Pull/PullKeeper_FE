@@ -5,9 +5,10 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { ApiError, setMemberChangedHandler, setSessionLostHandler } from './api/client';
 import { AuthLayout } from './features/auth/AuthLayout';
 import { clearSession } from './features/auth/authApi';
-import { FindPage } from './features/auth/FindPage';
+import { FindIdPage, FindPasswordPage } from './features/auth/FindPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { GuestOnly, RequireAuth } from './features/auth/RequireAuth';
+import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { SignupPage } from './features/auth/SignupPage';
 import { CrawlPage } from './features/crawl/CrawlPage';
 import { DashboardPage } from './features/project/DashboardPage';
@@ -42,8 +43,9 @@ const router = createBrowserRouter([
           { path: '/signup', element: <SignupPage /> },
         ],
       },
-      { path: '/find-id', element: <FindPage title="아이디 찾기" /> },
-      { path: '/find-password', element: <FindPage title="비밀번호 찾기" /> },
+      { path: '/find-id', element: <FindIdPage /> },
+      { path: '/find-password', element: <FindPasswordPage /> },
+      { path: '/reset-password', element: <ResetPasswordPage /> },
     ],
   },
   {
