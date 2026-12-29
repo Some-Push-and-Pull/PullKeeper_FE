@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
-import { authRoute } from './auth.js';
+import { authRoute, currentMember } from './auth.js';
+import { projectRoute } from './projects.js';
 
 /** 개발용 가짜 서버. `npm run dev:mock`에서만 동작하고 빌드에는 미포함. 응답 모양은 개발 명세서 v8.3과 동일 */
 
@@ -16,21 +17,6 @@ const ROLES = [
 ];
 
 const METHOD_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
-
-const project = {
-  projectId: 1,
-  name: 'PushMe 진단',
-  targetBaseUrl: `https://${HOST}`,
-  currentCrawlRunId: RUN_ID,
-  createdAt: '2026-12-27T09:30:00',
-};
-const projectListItem = { ...project, latestRun: { crawlRunId: RUN_ID, status: 'DONE', createdAt: '2026-12-28T10:00:00' } };
-const projectDetail = {
-  ...project,
-  excludedPaths: ['/logout'],
-  defaultRunMode: 'FULL',
-  updatedAt: '2026-12-27T09:30:00',
-};
 
 /** 고정 조각이 변수보다 앞에 오는 정렬 키. 예: /documents/{id} → documents/~id */
 const sortKey = (path) => path.slice(1).replace(/\{(\w+)\}/g, '~$1');
@@ -107,11 +93,11 @@ const endpointList = () => ({
 
 const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 없습니다.' } });
 
-function route(method, url) {
+function route(method, url, body) {
   const { pathname } = new URL(url, 'http://mock');
-  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회만 됩니다.' } };
-  if (pathname === '/projects') return { projects: [projectListItem] };
-  if (pathname === '/projects/1') return projectDetail;
+  const saving = method === 'POST' && pathname === '/projects';
+  if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
+  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회와 프로젝트 생성만 됩니다.' } };
   if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
   if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();
 
@@ -129,7 +115,8 @@ export function mockServer() {
     configureServer(server) {
       server.middlewares.use('/api', async (req, res) => {
         const isAuth = req.url.startsWith('/auth/');
-        const result = isAuth ? authRoute(req.url, await json(req).catch(() => ({}))) : route(req.method, req.url);
+        const body = await json(req).catch(() => ({}));
+        const result = isAuth ? authRoute(req.url, body) : route(req.method, req.url, body);
         res.statusCode = result?.error ? result.status : 200;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify(result?.error ? { error: result.error } : { data: result }));

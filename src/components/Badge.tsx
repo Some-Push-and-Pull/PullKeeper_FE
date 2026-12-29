@@ -1,14 +1,21 @@
 import type { ReactNode } from 'react';
 
-const TONE = { muted: 'text-muted', success: 'text-success', warning: 'text-warning', info: 'text-info', danger: 'text-danger' };
+/** 옅은 바탕과 글자의 색 */
+const TONE = {
+  muted: 'bg-soft text-muted',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-chip text-warning',
+  info: 'bg-info-soft text-info',
+  danger: 'bg-brand-soft text-danger',
+};
 
 export type Tone = keyof typeof TONE;
 
-/** 실행 상태와 판정. 색만으로 구분하지 않게 글자를 꼭 함께 둠 */
-export function Status({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
+/** 실행 상태와 판정. 색만으로 구분하지 않게 글자를 꼭 함께 둠. 아직 시작하지 않은 것은 hollow로 점을 비움 */
+export function Status({ tone = 'muted', hollow, children }: { tone?: Tone; hollow?: boolean; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-note font-medium whitespace-nowrap ${TONE[tone]}`}>
-      <span aria-hidden className="size-1.5 rounded-[1px] bg-current" />
+    <span className={`inline-flex items-center gap-1.5 rounded px-2.5 py-[3px] text-xs font-semibold whitespace-nowrap ${TONE[tone]}`}>
+      <span aria-hidden className={`size-[7px] rounded-full ${hollow ? 'border-[1.5px] border-current' : 'bg-current'}`} />
       {children}
     </span>
   );
