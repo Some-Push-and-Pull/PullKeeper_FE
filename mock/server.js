@@ -42,7 +42,7 @@ const views = (screen) =>
     roleId: r.roleId,
     access: screenAccess(screen, r),
     isEstimated: false,
-    unknownReason: null,
+    unknownReason: screenAccess(screen, r) === 'UNKNOWN' ? '시간 초과로 화면 사진을 찍지 못했습니다.' : null,
     allowedEndpoints: allowed(r, endpoints.filter((e) => screen.endpointIds.includes(e.endpointId))),
     allRequestsFailed: false,
     hasCapture: hasCapture(screen, r.roleId, screenAccess(screen, r)),
