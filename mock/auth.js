@@ -33,6 +33,9 @@ function signup({ loginId, email, password }) {
   return null;
 }
 
+/** 지금 로그인한 회원의 아이디 */
+export const currentMember = () => current;
+
 /** /auth/ 주소의 응답 */
 export function authRoute(pathname, body) {
   if (pathname === '/auth/login') return login(body);

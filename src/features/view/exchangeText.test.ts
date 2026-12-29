@@ -1,0 +1,74 @@
+import { expect, test } from 'vitest';
+import { hasMoreRequests, paramRows, prettyJson, requestBody } from './exchangeText';
+import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
+
+const exchange = (values: Partial<Exchange>) =>
+  ({ url: 'https://pushme.lab/api/documents/42', reqHeaders: {}, reqBodyType: 'NONE', reqBody: null, ...values }) as Exchange;
+const param = (location: EndpointParam['location'], name: string, exampleValue: string | null = null): EndpointParam => ({
+  location, name, exampleValue, valueType: 'string', isRequired: null,
+});
+const detail = (params: EndpointParam[], exchanges: Exchange[]) =>
+  ({ pathTemplate: '/api/documents/{id}', params, exchanges }) as EndpointDetail;
+
+test('고른 요청의 주소, 헤더, 쿠키에서 값을 뽑음', () => {
+  const x = exchange({
+    url: 'https://pushme.lab/api/documents/%EB%AC%B8%EC%84%9C?keyword=&tag=a&tag=b',
+    reqHeaders: { cookie: 'sid=a=b; theme=dark', 'x-team': '3' },
+  });
+  const params = [param('PATH', 'id'), param('QUERY', 'keyword'), param('QUERY', 'tag'), param('QUERY', 'page'), param('HEADER', 'X-Team'), param('COOKIE', 'sid')];
+  expect(paramRows(detail(params, [x]), 0).map((p) => p.value)).toEqual(['문서', '', 'a, b', undefined, '3', 'a=b', 'sid=a=b; theme=dark']);
+});
+
+test('다른 값은 겹치지 않게 모으고 그 요청의 순서를 함께 줌', () => {
+  const xs = ['42', '38', '38', '51'].map((id) => exchange({ url: `https://pushme.lab/api/documents/${id}` }));
+  expect(paramRows(detail([param('PATH', 'id')], xs), 0)[0].others).toEqual([{ value: '38', index: 1 }, { value: '51', index: 3 }]);
+  expect(paramRows(detail([param('PATH', 'id')], xs), 3)[0]).toMatchObject({ value: '51', others: [{ value: '42' }, { value: '38' }] });
+});
+
+test('본문의 값은 표에서 빼고, 요청이 없으면 예시 값과 함께 둠', () => {
+  const params = [param('PATH', 'id', '1'), param('BODY', 'title', '제목')];
+  expect(paramRows(detail(params, [exchange({})]), 0).map((p) => p.name)).toEqual(['id']);
+  expect(paramRows(detail(params, []), 0).map((p) => p.value)).toEqual(['1', '제목']);
+});
+
+test('로그인 헤더는 이미 있으면 다시 더하지 않음', () => {
+  const x = exchange({ reqHeaders: { authorization: 'Bearer t' } });
+  expect(paramRows(detail([], [x]), 0).map((p) => [p.name, p.value])).toEqual([['Authorization', 'Bearer t']]);
+  expect(paramRows(detail([param('HEADER', 'authorization')], [x]), 0)).toHaveLength(1);
+});
+
+test('요청 본문을 형식에 맞게 나눔', () => {
+  expect(requestBody(exchange({}))).toBeNull();
+  expect(requestBody(exchange({ reqBodyType: 'JSON', reqBody: '{"a":1}' }))?.text).toBe('{\n  "a": 1\n}');
+  expect(requestBody(exchange({ reqBodyType: 'JSON', reqBody: '{"a":' }))?.text).toBe('{"a":');
+  expect(requestBody(exchange({ reqBodyType: 'FORM', reqBody: 'a=1&b=%EA%B0%80+c' }))?.text).toBe('a: 1\nb: 가 c');
+});
+
+test('multipart는 이름과 값으로 나누고 파일은 이름만 표시', () => {
+  const reqBody =
+    '--x\r\nContent-Disposition: form-data; name="title"\r\n\r\n첫 줄\r\n--- 둘째 줄\r\n' +
+    '--x\r\nContent-Disposition: form-data; name="files"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n<binary>\r\n--x--\r\n';
+  const body = requestBody(exchange({ reqBodyType: 'MULTIPART', reqBody, reqHeaders: { 'content-type': 'multipart/form-data; boundary=x' } }));
+  expect(body).toEqual({ type: 'multipart/form-data', text: 'title: 첫 줄\n--- 둘째 줄\nfiles: a.pdf (파일)' });
+});
+
+test('본문만 다르거나 똑같은 요청은 "다른 값"에 없으므로 따로 고르게 함', () => {
+  const more = (xs: Exchange[]) => hasMoreRequests(paramRows(detail([param('PATH', 'id')], xs), 0), 0, xs.length);
+  const at = (id: number, reqBody: string | null = null) => exchange({ url: `https://pushme.lab/api/documents/${id}`, reqBodyType: reqBody ? 'JSON' : 'NONE', reqBody });
+  expect(more([at(42)])).toBe(false);
+  expect(more([at(42), at(38), at(51)])).toBe(false);
+  expect(more([at(42, '{"a":1}'), at(42, '{"a":2}')])).toBe(true);
+  expect(more([at(42), at(42)])).toBe(true);
+  expect(more([at(42), at(38), at(38)])).toBe(true);
+});
+
+test('Pretty는 줄만 나누고 숫자와 칸의 순서를 바꾸지 않음', () => {
+  expect(prettyJson('{"id":7234567890123456789,"price":10.0}')).toBe('{\n  "id": 7234567890123456789,\n  "price": 10.0\n}');
+  expect(prettyJson('{"b":1e2,"2":-0.50,"1":[],"a":{}, "a":[ ]}')).toBe('{\n  "b": 1e2,\n  "2": -0.50,\n  "1": [],\n  "a": {},\n  "a": []\n}');
+  expect(prettyJson('{"글":"a, b: {\\"c\\"} [1]\\\\","n":null}')).toBe('{\n  "글": "a, b: {\\"c\\"} [1]\\\\",\n  "n": null\n}');
+  expect(prettyJson('7234567890123456789')).toBe('7234567890123456789');
+  expect(prettyJson('{"a":')).toBeNull();
+
+  const plain = { list: [1, 'a', true, null, [], {}, [[2], { b: 'c' }]], text: '줄\n바꿈 "따옴표" \\' };
+  expect(prettyJson(JSON.stringify(plain))).toBe(JSON.stringify(plain, null, 2));
+});
