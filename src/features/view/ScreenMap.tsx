@@ -16,10 +16,11 @@ interface Props {
   roleId: number;
   selectedId: number | null;
   onSelect: (screenId: number) => void;
+  onRename: (screenId: number) => void;
 }
 
 /** 화면 이동 지도 (4.1). 세그먼트 수로 열을 나눔 */
-export function ScreenMap({ screens, roleId, selectedId, onSelect }: Props) {
+export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: Props) {
   const placed = layoutScreens(screens);
   const byId = new Map(screens.map((s) => [s.screenId, s]));
   const leftOf = (column: number) => LEFT + (column - 1) * GAP_X;
@@ -57,7 +58,13 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect }: Props) {
               return (
                 <div key={p.routeTemplate} className="absolute" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
                   {screen ? (
-                    <ScreenCard screen={screen} roleId={roleId} selected={screen.screenId === selectedId} onSelect={() => onSelect(screen.screenId)} />
+                    <ScreenCard
+                      screen={screen}
+                      roleId={roleId}
+                      selected={screen.screenId === selectedId}
+                      onSelect={() => onSelect(screen.screenId)}
+                      onRename={() => onRename(screen.screenId)}
+                    />
                   ) : (
                     <MissingCard routeTemplate={p.routeTemplate} />
                   )}

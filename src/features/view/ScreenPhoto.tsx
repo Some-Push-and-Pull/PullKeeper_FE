@@ -10,7 +10,8 @@ interface Props {
   size?: keyof typeof SIZE;
 }
 
-const SIZE = { card: 'h-[108px] w-full', detail: 'h-[240px] w-[460px] max-w-full self-center' };
+// named는 이름 줄이 들어갈 만큼 낮춘 카드 사진
+const SIZE = { card: 'h-[108px] w-full', named: 'h-[84px] w-full', detail: 'h-[240px] w-[460px] max-w-full self-center' };
 
 /** 고른 역할로 찍은 화면 사진 (4.1.4). 없으면 다른 역할의 사진 대신 안내 문구 표시 */
 export function ScreenPhoto({ screen, roleId, isDenied, size = 'card' }: Props) {
