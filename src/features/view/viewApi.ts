@@ -9,6 +9,25 @@ export type UnknownReason = 'NOT_SENT' | 'BAD_VALUE' | 'NOT_FOUND' | 'SERVER_ERR
 export type RecordState = 'FULL' | 'REQUEST_ONLY' | 'ADDRESS_ONLY';
 export type TriggerKind = 'ENTRY' | 'CLICK' | 'SUBMIT' | 'LOGIN';
 
+export interface RoleSummary {
+  roleId: number;
+  displayName: string;
+  enteredScreens: number;
+  /** 로그인에 실패한 역할은 null */
+  allowedEndpoints: number | null;
+  loginFailed: boolean;
+}
+
+export interface RunSummary {
+  /** 처음 열 때 고를 역할. 직급이 가장 높은 역할 */
+  defaultRoleId: number;
+  screenTotal: number;
+  endpointTotal: number;
+  sources: CollectSource[];
+  /** 직급이 높은 순서. 비로그인은 맨 뒤 */
+  roles: RoleSummary[];
+}
+
 export type ScreenAccess = 'ENTERED' | 'DENIED' | 'LOGIN_REDIRECT' | 'UNKNOWN';
 
 export interface ScreenView {
@@ -117,6 +136,14 @@ export interface EndpointDetail {
 
 // 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
 const FIXED = { staleTime: Infinity };
+
+/** 역할 버튼과 상단 요약 (4.2.1) */
+export const useSummary = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'summary'],
+    queryFn: () => api.get<RunSummary>(`/crawl-runs/${runId}/summary`),
+    ...FIXED,
+  });
 
 /** 이름 붙이기(4.1.5)로 바뀔 수 있어 다시 받을 수 있게 둠 */
 export const useScreens = (runId: number) =>
