@@ -1,11 +1,11 @@
 import { Empty, Failed, Loading } from '../../components/States';
 import { ScreenMap } from './ScreenMap';
-import { useViewParams } from './useViewParams';
+import { pickRole, useViewParams } from './useViewParams';
 import { useScreens } from './viewApi';
 
 /** 화면 지도 (4.1) */
 export function MapView({ runId }: { runId: number }) {
-  const { screen, change } = useViewParams();
+  const { screen, role, change } = useViewParams();
   const screens = useScreens(runId);
 
   if (screens.isPending) return <Loading rows={6} />;
@@ -17,8 +17,7 @@ export function MapView({ runId }: { runId: number }) {
     <div className="-m-6 flex h-[calc(100vh-151px)] min-h-[560px]">
       <ScreenMap
         screens={screens.data}
-        // TODO: "역할로 보기"에서 고른 역할로 바꾸기 (T30). 지금은 첫 번째 역할
-        roleId={screens.data[0].views[0]?.roleId ?? 0}
+        roleId={pickRole(role, screens.data[0].views)}
         selectedId={screen ? Number(screen) : null}
         onSelect={(id) => change({ screen: id })}
       />
