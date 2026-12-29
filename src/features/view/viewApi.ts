@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../api/client';
+import { api, send } from '../../api/client';
 
 /** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
 
@@ -123,6 +123,17 @@ export const useScreens = (runId: number) =>
   useQuery({
     queryKey: ['crawl-runs', runId, 'screens'],
     queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
+  });
+
+/** 지도용 작은 화면 사진 (4.1.4). 역할마다 따로 기억해 다시 고를 때 또 받지 않음 */
+export const useCapture = (screenId: number, roleId: number, enabled: boolean) =>
+  useQuery({
+    // 토큰이 있어야 받을 수 있어 img의 주소로 바로 쓰지 않고 파일로 받음
+    queryKey: ['captures', screenId, roleId],
+    queryFn: async () => (await send('GET', `/screens/${screenId}/captures/${roleId}?size=thumb`)).blob(),
+    enabled,
+    gcTime: Infinity,
+    ...FIXED,
   });
 
 export const useEndpoints = (runId: number) =>
