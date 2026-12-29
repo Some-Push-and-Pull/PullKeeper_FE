@@ -78,7 +78,6 @@ export function ProjectNewPage() {
             />
             <AreaField
               label="제외 범위 (선택)"
-              rows={4}
               placeholder="한 줄에 URL 또는 경로 하나"
               hint="적지 않은 곳은 모두 진단합니다. 제외 범위에는 요청을 보내지 않습니다. 끝에 *를 붙이면 그 아래 전부를 뺍니다. 저장, 수정, 삭제 요청을 보낼지는 아래 실행 모드로 정합니다"
               value={values.excluded}
@@ -114,7 +113,7 @@ export function ProjectNewPage() {
                 ))}
               </div>
             </section>
-            {create.isError && Object.keys(errors).length === 0 && <SaveError error={create.error} />}
+            {create.isError && Object.keys(fieldErrors(create.error)).length === 0 && <SaveError error={create.error} />}
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
             <Link to="/projects" className={buttonClass('secondary')}>취소</Link>
