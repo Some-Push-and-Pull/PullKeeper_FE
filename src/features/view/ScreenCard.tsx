@@ -1,3 +1,4 @@
+import { ScreenPhoto } from './ScreenPhoto';
 import { EnterTag } from './ViewTag';
 import type { ScreenSummary } from './viewApi';
 import { apiCountText, enterState } from './viewText';
@@ -6,7 +7,6 @@ export const CARD_WIDTH = 186;
 export const CARD_HEIGHT = 166;
 
 const BOX = 'flex min-h-[166px] w-full flex-col gap-[5px] rounded-lg p-1.5 text-left';
-const PHOTO = 'h-[108px] w-full shrink-0 rounded-md border border-line bg-soft';
 const PATH = 'line-clamp-2 font-mono text-xs leading-[1.3] font-semibold break-all';
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
   onSelect: () => void;
 }
 
-/** 지도의 화면 하나 (4.1.1). 사진 자리, 주소, API 수, 진입 여부를 표시 */
+/** 지도의 화면 하나 (4.1.1). 사진, 주소, API 수, 진입 여부를 표시 */
 export function ScreenCard({ screen, roleId, selected, onSelect }: Props) {
   const state = enterState(screen, roleId);
   // 고른 카드는 테두리가 1px 두꺼워 안쪽 여백을 그만큼 줄임
@@ -24,8 +24,7 @@ export function ScreenCard({ screen, roleId, selected, onSelect }: Props) {
 
   return (
     <button type="button" aria-pressed={selected} onClick={onSelect} className={`${BOX} ${border} ${state === 'denied' ? 'bg-canvas' : 'bg-surface'}`}>
-      {/* TODO: 화면 사진 추가 (T29) */}
-      <span className={PHOTO} />
+      <ScreenPhoto screen={screen} roleId={roleId} isDenied={state === 'denied'} />
       <span title={screen.routeTemplate} className={PATH}>{screen.routeTemplate}</span>
       <span className="flex min-h-[18px] w-full items-center justify-between gap-1 text-xs">
         <span className="whitespace-nowrap">{apiCountText(screen, roleId)}</span>
@@ -39,7 +38,7 @@ export function ScreenCard({ screen, roleId, selected, onSelect }: Props) {
 export function MissingCard({ routeTemplate }: { routeTemplate: string }) {
   return (
     <div className={`${BOX} border border-dashed border-line bg-surface`}>
-      <span className={PHOTO} />
+      <span className="h-[108px] w-full shrink-0 rounded-md border border-line bg-soft" />
       <span title={routeTemplate} className={PATH}>{routeTemplate}</span>
       <span><EnterTag state="check" /></span>
     </div>
