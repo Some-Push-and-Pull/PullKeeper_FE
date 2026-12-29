@@ -21,11 +21,17 @@ export function Status({ tone = 'muted', hollow, children }: { tone?: Tone; holl
   );
 }
 
-const WEIGHT: Record<Tone, string> = { muted: 'font-normal', success: 'font-semibold', warning: 'font-semibold', info: 'font-medium', danger: 'font-semibold' };
+const CHIP: Record<Tone, string> = {
+  muted: 'bg-soft text-muted font-normal',
+  success: 'bg-success-soft text-success font-semibold',
+  warning: 'bg-warning-chip text-warning font-semibold',
+  info: 'bg-info-soft text-info font-medium',
+  danger: 'bg-brand-soft text-danger font-semibold',
+};
 
 /** 옅은 바탕의 작은 표시. 예: 접근 불가(danger), 확인 필요(warning), 진입 가능(success) */
 export function Tag({ tone = 'muted', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${TONE[tone]} ${WEIGHT[tone]}`}>{children}</span>;
+  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs whitespace-nowrap ${CHIP[tone]}`}>{children}</span>;
 }
 
 /** 아직 만들지 않은 메뉴 옆의 표시 */

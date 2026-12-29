@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { Empty } from '../../components/States';
 import { useProject } from '../project/projectApi';
 import { ApiList } from './ApiList';
+import { MapView } from './MapView';
 import { useViewParams } from './useViewParams';
 import { ViewMenu } from './ViewMenu';
 
@@ -16,8 +17,7 @@ export function MapPage() {
   return (
     <>
       <ViewMenu />
-      {/* TODO: 화면 지도 연결 (4.1) */}
-      {view === 'list' ? <ApiList runId={runId} /> : <Empty title="화면 지도는 준비 중입니다." />}
+      {view === 'list' ? <ApiList runId={runId} /> : <MapView runId={runId} />}
     </>
   );
 }

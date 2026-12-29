@@ -9,10 +9,26 @@ export type UnknownReason = 'NOT_SENT' | 'BAD_VALUE' | 'NOT_FOUND' | 'SERVER_ERR
 export type RecordState = 'FULL' | 'REQUEST_ONLY' | 'ADDRESS_ONLY';
 export type TriggerKind = 'ENTRY' | 'CLICK' | 'SUBMIT' | 'LOGIN';
 
+export type ScreenAccess = 'ENTERED' | 'DENIED' | 'LOGIN_REDIRECT' | 'UNKNOWN';
+
+export interface ScreenView {
+  roleId: number;
+  access: ScreenAccess;
+  isEstimated: boolean;
+  unknownReason: UnknownReason | null;
+  allowedEndpoints: number;
+  allRequestsFailed: boolean;
+  hasCapture: boolean;
+}
+
 export interface ScreenSummary {
   screenId: number;
   routeTemplate: string;
   name: string | null;
+  segmentCount: number;
+  sortKey: string;
+  endpointTotal: number;
+  views: ScreenView[];
 }
 
 export interface ScreenEndpoint {
@@ -23,7 +39,10 @@ export interface ScreenEndpoint {
   elementKinds: (string | null)[];
 }
 
-export interface ScreenDetail extends ScreenSummary {
+export interface ScreenDetail {
+  screenId: number;
+  routeTemplate: string;
+  name: string | null;
   endpoints: ScreenEndpoint[];
 }
 

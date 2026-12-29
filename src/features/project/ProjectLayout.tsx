@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useMatch, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
+import { Soon } from '../../components/Badge';
 import { buttonClass, iconButtonClass } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Failed, Loading } from '../../components/States';
@@ -66,7 +67,7 @@ export function ProjectLayout() {
 function Tab({ to, label, note }: { to?: string; label: string; note?: string }) {
   const tab = 'flex h-9 items-center gap-1.5 border-b-3 px-3.5';
   if (!to) {
-    return <span className={`${tab} border-transparent font-medium text-muted`}>{label} <span className="text-xs font-normal">{note}</span></span>;
+    return <span className={`${tab} border-transparent font-medium text-muted`}>{label} <Soon>{note}</Soon></span>;
   }
   return (
     <NavLink to={to} className={({ isActive }) => `${tab} ${isActive ? 'border-brand font-bold text-brand' : 'border-transparent font-medium hover:text-brand'}`}>
