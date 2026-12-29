@@ -34,11 +34,25 @@ function TabLink({ to, on, children }: { to: string; on: boolean; children: Reac
   );
 }
 
-export function AuthTitle({ title, note }: { title: string; note: string }) {
+export function AuthTitle({ title, note }: { title: ReactNode; note?: ReactNode }) {
   return (
     <>
       <h2 className="text-[22px] leading-8 font-bold">{title}</h2>
-      <p className="mt-1 text-muted">{note}</p>
+      {note && <p className="mt-1 text-muted">{note}</p>}
+    </>
+  );
+}
+
+/** 입력을 마친 뒤의 안내. 동그란 그림, 제목, 설명 */
+export function AuthNotice({ icon, muted, title, note }: { icon: IconName; muted?: boolean; title: ReactNode; note?: ReactNode }) {
+  return (
+    <>
+      <span className={`mb-[18px] flex size-10 items-center justify-center rounded-full ${muted ? 'bg-track text-muted' : 'bg-brand-soft text-brand'}`}>
+        <Icon name={icon} size={20} stroke={2} />
+      </span>
+      <div role="status">
+        <AuthTitle title={title} note={note} />
+      </div>
     </>
   );
 }
