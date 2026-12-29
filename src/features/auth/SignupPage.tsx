@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { Icon } from '../../components/Icon';
-import { AuthAlert, AuthCard, AuthForm, AuthTitle, bigButtonClass } from './AuthCard';
+import { AuthAlert, AuthCard, AuthForm, AuthNotice, AuthTitle, bigButtonClass } from './AuthCard';
 import { AuthField } from './AuthField';
 import { useSignup } from './authApi';
 import { checkSignup, type SignupErrors, type SignupForm } from './signupRules';
@@ -60,12 +59,7 @@ function serverErrors(e: Error): SignupErrors {
 function SignupDone() {
   return (
     <AuthCard>
-      <span className="mb-[18px] flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand">
-        <Icon name="check" size={20} stroke={2} />
-      </span>
-      <div role="status">
-        <AuthTitle title="가입 신청을 처리했습니다" note="가입한 아이디로 로그인해 주세요." />
-      </div>
+      <AuthNotice icon="check" title="가입 신청을 처리했습니다" note="가입한 아이디로 로그인해 주세요." />
       <Link to="/login" className={`${bigButtonClass} mt-[22px] border-brand bg-brand text-on-brand hover:bg-brand-dark`}>로그인하러 가기</Link>
       <Link to="/find-id" className={`${bigButtonClass} mt-2 border-line bg-surface hover:bg-soft`}>아이디 찾기</Link>
     </AuthCard>
