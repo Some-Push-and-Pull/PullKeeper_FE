@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { paramRows, prettyJson, requestBody } from './exchangeText';
+import { hasMoreRequests, paramRows, prettyJson, requestBody } from './exchangeText';
 import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
 
 const exchange = (values: Partial<Exchange>) =>
@@ -50,6 +50,16 @@ test('multipart는 이름과 값으로 나누고 파일은 이름만 표시', ()
     '--x\r\nContent-Disposition: form-data; name="files"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n<binary>\r\n--x--\r\n';
   const body = requestBody(exchange({ reqBodyType: 'MULTIPART', reqBody, reqHeaders: { 'content-type': 'multipart/form-data; boundary=x' } }));
   expect(body).toEqual({ type: 'multipart/form-data', text: 'title: 첫 줄\n--- 둘째 줄\nfiles: a.pdf (파일)' });
+});
+
+test('본문만 다르거나 똑같은 요청은 "다른 값"에 없으므로 따로 고르게 함', () => {
+  const more = (xs: Exchange[]) => hasMoreRequests(paramRows(detail([param('PATH', 'id')], xs), 0), 0, xs.length);
+  const at = (id: number, reqBody: string | null = null) => exchange({ url: `https://pushme.lab/api/documents/${id}`, reqBodyType: reqBody ? 'JSON' : 'NONE', reqBody });
+  expect(more([at(42)])).toBe(false);
+  expect(more([at(42), at(38), at(51)])).toBe(false);
+  expect(more([at(42, '{"a":1}'), at(42, '{"a":2}')])).toBe(true);
+  expect(more([at(42), at(42)])).toBe(true);
+  expect(more([at(42), at(38), at(38)])).toBe(true);
 });
 
 test('Pretty는 줄만 나누고 숫자와 칸의 순서를 바꾸지 않음', () => {

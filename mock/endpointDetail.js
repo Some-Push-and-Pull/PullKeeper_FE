@@ -74,13 +74,16 @@ export function endpointDetail(endpoint, role, access, host) {
   const vars = pathVars(pathTemplate, addressOnly ? null : example);
   const denied = DENIED[access.result];
 
-  // 첫 번째는 예시 값, 나머지는 같은 API를 다른 값으로 부른 요청
-  const paths = [example];
+  // 첫 번째는 예시 값, 나머지는 같은 API를 다른 값이나 다른 본문으로 부른 요청
+  const calls = [{ path: example, sample }];
   for (const [name, , i] of vars) {
-    for (const other of sample.others?.[name] ?? []) paths.push(example.split('/').with(i, other).join('/'));
+    for (const other of sample.others?.[name] ?? []) calls.push({ path: example.split('/').with(i, other).join('/'), sample });
+  }
+  for (const body of sample.otherBodies ?? []) {
+    calls.push({ path: example, sample: { ...sample, reqJson: { ...sample.reqJson, ...body }, resJson: { ...sample.resJson, ...body } } });
   }
 
-  const exchange = (path, index) => ({
+  const exchange = ({ path, sample }, index) => ({
     exchangeId: endpointId * 100 + role.roleId * 10 + index,
     kind: denied ? 'CROSS_REPLAY' : 'CRAWLED',
     accountAlias: ALIAS[role.roleId] ?? null,
@@ -104,5 +107,5 @@ export function endpointDetail(endpoint, role, access, host) {
     recordedAt: `2026-12-28T10:0${role.roleId}:00`,
   });
 
-  return { endpointId, method, host, pathTemplate, params: params(vars, sample), access, exchanges: addressOnly ? [] : paths.map(exchange) };
+  return { endpointId, method, host, pathTemplate, params: params(vars, sample), access, exchanges: addressOnly ? [] : calls.map(exchange) };
 }

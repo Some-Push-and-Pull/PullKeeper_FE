@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Failed } from '../../components/States';
 import { ApiResponse } from './ApiResponse';
 import { CODE } from './BodyText';
-import { paramRows, requestBody } from './exchangeText';
+import { hasMoreRequests, paramRows, requestBody, type ParamRow } from './exchangeText';
 import { useEndpointDetail, type Endpoint, type EndpointDetail } from './viewApi';
 import { BLOCK_LABEL } from './viewText';
 
@@ -24,13 +24,25 @@ function Exchanges({ detail, addressOnly }: { detail: EndpointDetail; addressOnl
   const [index, setIndex] = useState(0);
   const exchange = detail.exchanges[index];
   const body = exchange && requestBody(exchange);
+  const rows = paramRows(detail, index);
 
   return (
     <>
+      {hasMoreRequests(rows, index, detail.exchanges.length) && (
+        <div role="group" aria-label="모은 요청" className="flex flex-wrap items-baseline gap-x-3 text-note">
+          <span className="text-muted">모은 요청 {detail.exchanges.length}개</span>
+          {detail.exchanges.map((x, i) => (
+            <button key={x.exchangeId} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={i === index ? 'font-bold' : 'underline hover:text-brand'}>
+              요청 {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
+
       <section>
         <h3 className="mb-2 font-bold">파라미터</h3>
         {!exchange && <p className={NOTE}>{addressOnly ? '주소만 찾은 API라 모은 값이 없습니다.' : '이 역할로 보낸 요청이 없습니다.'}</p>}
-        <Params detail={detail} index={index} onPick={setIndex} />
+        <Params rows={rows} onPick={setIndex} />
       </section>
 
       {body && (
@@ -59,9 +71,8 @@ function Exchanges({ detail, addressOnly }: { detail: EndpointDetail; addressOnl
   );
 }
 
-function Params({ detail, index, onPick }: { detail: EndpointDetail; index: number; onPick: (index: number) => void }) {
+function Params({ rows, onPick }: { rows: ParamRow[]; onPick: (index: number) => void }) {
   const [opened, setOpened] = useState<string[]>([]);
-  const rows = paramRows(detail, index);
   const toggle = (key: string) => setOpened(opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]);
 
   if (!rows.length) return <p className={NOTE}>보내는 파라미터가 없습니다.</p>;

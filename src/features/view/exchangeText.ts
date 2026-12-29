@@ -70,6 +70,11 @@ export function paramRows({ params, exchanges, pathTemplate }: EndpointDetail, i
   });
 }
 
+/** 파라미터의 "다른 값"으로 고를 수 없는 요청이 있는지. 본문만 다르거나 똑같은 요청을 여러 번 보낸 경우 */
+export function hasMoreRequests(rows: ParamRow[], index: number, count: number): boolean {
+  return new Set([index, ...rows.flatMap((p) => p.others.map((o) => o.index))]).size < count;
+}
+
 const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g;
 
 /** JSON이면 줄을 맞춘 글자, 아니면 null. 큰 숫자와 10.0이 바뀌지 않게 값은 원문 그대로 두고 줄만 나눔 */
