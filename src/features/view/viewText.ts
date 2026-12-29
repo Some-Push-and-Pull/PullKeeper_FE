@@ -23,6 +23,14 @@ const ELEMENT_LABEL: Record<string, string> = {
 export const sourceText = (sources: CollectSource[]) =>
   sources.length ? sources.map((s) => SOURCE_LABEL[s] ?? s).join(', ') : '출처 없음';
 
+export type CaptureState = 'ready' | 'missed' | 'check';
+
+/** 고른 역할의 사진이 있는지 (4.1.4). missed는 그 역할의 사진만 없음, check는 어느 역할로도 찍지 못함 */
+export function captureState({ views }: ScreenSummary, roleId: number): CaptureState {
+  if (views.find((v) => v.roleId === roleId)?.hasCapture) return 'ready';
+  return views.some((v) => v.hasCapture) ? 'missed' : 'check';
+}
+
 /** 표의 "부르는 곳". 요소 이름을 모르면 "버튼을 눌렀을 때" */
 export function callerText({ triggers, elementTexts, elementKinds }: ScreenEndpoint): string {
   return triggers
