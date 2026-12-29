@@ -14,6 +14,8 @@ export function MapView({ runId }: { runId: number }) {
   const screens = useScreens(runId);
   const roleId = useRole(runId, screens.data?.[0]?.views ?? []);
   const [width, setWidth] = useState(PANEL_WIDTH);
+  /** 이름을 입력하고 있는 화면 번호 */
+  const [naming, setNaming] = useState<number | null>(null);
 
   if (screens.isPending) return <Loading rows={6} />;
   if (screens.isError) return <Failed message="화면 지도를 불러오지 못했습니다." error={screens.error} onRetry={() => screens.refetch()} />;
@@ -21,15 +23,35 @@ export function MapView({ runId }: { runId: number }) {
 
   const picked = screen === CLOSED ? undefined : pickScreen(screens.data, Number(screen));
 
+  const select = (id: number, isNaming = false) => {
+    setNaming(isNaming ? id : null);
+    change({ screen: id });
+  };
+
   return (
     // 지도가 탭 아래를 가득 채우게 함. 211px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
     <div className="-m-6 flex h-[calc(100vh-211px)] min-h-[500px]">
-      <ScreenMap screens={screens.data} roleId={roleId} selectedId={picked?.screenId ?? null} onSelect={(id) => change({ screen: id })} />
+      <ScreenMap
+        screens={screens.data}
+        roleId={roleId}
+        selectedId={picked?.screenId ?? null}
+        onSelect={(id) => select(id)}
+        onRename={(id) => select(id, true)}
+      />
       {picked && (
         <>
           <PanelDivider width={width} onChange={setWidth} />
           {/* key: 화면을 바꾸면 펼친 줄과 스크롤을 처음으로 되돌림 */}
-          <ScreenPanel key={picked.screenId} runId={runId} screen={picked} roleId={roleId} width={panelWidth(width)} onClose={() => change({ screen: CLOSED })} />
+          <ScreenPanel
+            key={picked.screenId}
+            runId={runId}
+            screen={picked}
+            roleId={roleId}
+            width={panelWidth(width)}
+            isNaming={naming === picked.screenId}
+            onNaming={(isNaming) => setNaming(isNaming ? picked.screenId : null)}
+            onClose={() => change({ screen: CLOSED })}
+          />
         </>
       )}
     </div>

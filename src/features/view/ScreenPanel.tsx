@@ -1,5 +1,6 @@
-import { Tag } from '../../components/Badge';
-import { iconButtonClass } from '../../components/Button';
+import { Button, iconButtonClass } from '../../components/Button';
+import { NamedTag } from './NamedTag';
+import { NameForm } from './NameForm';
 import { ScreenApis } from './ScreenApis';
 import { ScreenPhoto } from './ScreenPhoto';
 import { EnterTag } from './ViewTag';
@@ -11,11 +12,13 @@ interface Props {
   screen: ScreenSummary;
   roleId: number;
   width: string;
+  isNaming: boolean;
+  onNaming: (isNaming: boolean) => void;
   onClose: () => void;
 }
 
 /** 지도에서 고른 화면의 상세 (4.3.1). 주소, API 수, 진입 여부, 사진, API 표 순서 */
-export function ScreenPanel({ runId, screen, roleId, width, onClose }: Props) {
+export function ScreenPanel({ runId, screen, roleId, width, isNaming, onNaming, onClose }: Props) {
   const state = enterState(screen, roleId);
   const notice = screenNotice(screen, roleId);
 
@@ -26,15 +29,20 @@ export function ScreenPanel({ runId, screen, roleId, width, onClose }: Props) {
           {screen.name && (
             <p className="flex flex-wrap items-center gap-2">
               <strong className="text-lg break-all">{screen.name}</strong>
-              <Tag tone="danger">사용자 지정</Tag>
+              <NamedTag />
             </p>
           )}
           <h3 className="font-mono text-lg font-bold break-all">{screen.routeTemplate}</h3>
           <p className="text-note text-muted">이 화면이 부르는 API {screen.endpointTotal}개</p>
         </div>
         <span className="shrink-0 pt-0.5"><EnterTag state={state} /></span>
-        <button type="button" aria-label="닫기" onClick={onClose} className={`${iconButtonClass} ml-auto text-lg`}>×</button>
+        <div className="ml-auto flex shrink-0 gap-2">
+          {!isNaming && <Button variant="secondary" onClick={() => onNaming(true)}>{screen.name ? '이름 바꾸기' : '이름 붙이기'}</Button>}
+          <button type="button" aria-label="닫기" onClick={onClose} className={`${iconButtonClass} text-lg`}>×</button>
+        </div>
       </div>
+
+      {isNaming && <NameForm runId={runId} screen={screen} onClose={() => onNaming(false)} />}
 
       {notice && <p className="rounded-md bg-warning-soft px-3 py-2.5 text-note text-warning inset-ring inset-ring-warning-line">{notice}</p>}
 
