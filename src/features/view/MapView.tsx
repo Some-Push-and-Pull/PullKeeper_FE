@@ -16,7 +16,7 @@ export function MapView({ runId }: { runId: number }) {
 
   return (
     // 지도가 탭 아래를 가득 채우게 함. 204px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
-    <div className="-m-6 flex h-[calc(100vh-204px)] min-h-[560px]">
+    <div className="-m-6 flex h-[calc(100vh-204px)] min-h-[507px]">
       <ScreenMap
         screens={screens.data}
         roleId={roleId}
