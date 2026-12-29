@@ -19,8 +19,16 @@ export interface Caller {
   to: string;
 }
 
+interface Props {
+  endpoint: Endpoint;
+  roleId: number;
+  callers: Caller[];
+  /** 화면 상세에서만 씀. "부르는 곳"에 화면 주소 대신 언제 부르는지만 표시 */
+  when?: string;
+}
+
 /** API 한 줄 (4.4.1). 누르면 바로 아래에 수집 출처(4.4.6)와 요청, 응답(4.4.2)을 펼침 */
-export function ApiRow({ endpoint, roleId, callers }: { endpoint: Endpoint; roleId: number; callers: Caller[] }) {
+export function ApiRow({ endpoint, roleId, callers, when }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -34,7 +42,7 @@ export function ApiRow({ endpoint, roleId, callers }: { endpoint: Endpoint; role
           </button>
         </th>
         <td className="text-note">
-          {callers.length ? callers.map((c) => <p key={c.to}><span className="break-all">{c.route}</span> {c.text}</p>) : '없음'}
+          {when ?? (callers.length ? callers.map((c) => <p key={c.to}><span className="break-all">{c.route}</span> {c.text}</p>) : '없음')}
         </td>
         <td className="text-note break-words">{paramText(endpoint.paramNames)}</td>
       </tr>
