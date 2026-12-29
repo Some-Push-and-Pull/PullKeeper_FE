@@ -5,7 +5,7 @@ import { useMapZoom } from './useMapZoom';
 import type { ScreenSummary } from './viewApi';
 
 const GAP_X = 220;
-const GAP_Y = 194;
+const GAP_Y = 212;
 const LEFT = 20;
 const TOP = 42;
 /** 왼쪽 아래 크기 버튼이 맨 아래 카드를 가리지 않게 비워 두는 높이 */
