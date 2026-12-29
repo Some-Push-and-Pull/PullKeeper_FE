@@ -59,14 +59,14 @@ export function apiCountText({ views, endpointTotal }: ScreenSummary, roleId: nu
 export const roleCountText = ({ loginFailed, allowedEndpoints }: RoleSummary): string =>
   loginFailed || allowedEndpoints === null ? '확인 필요' : String(allowedEndpoints);
 
-/** 상단 요약. 예: 화면 14 / 17, API 34 / 39, 출처 화면, 탐침 (4.2.1) */
-export function summaryText({ screenTotal, endpointTotal, sources, roles }: RunSummary, role: RoleSummary): string {
+/** 상단 요약. 예: 화면 14 / 17, API 34 / 39, 출처 화면, 탐침, 이름 지정 2개 (4.2.1, 4.1.5) */
+export function summaryText({ screenTotal, endpointTotal, sources, roles }: RunSummary, role: RoleSummary, named = 0): string {
   // 화면 진입 결과가 저장되기 전(T12)에는 모든 역할이 0이라 전체 수만 표시
   const isKnown = roles.some((r) => r.enteredScreens > 0);
   const screens = role.loginFailed ? '확인 필요' : isKnown ? `${role.enteredScreens} / ${screenTotal}` : screenTotal;
   const count = roleCountText(role);
   const apis = count === '확인 필요' ? count : `${count} / ${endpointTotal}`;
-  return `화면 ${screens}, API ${apis}, 출처 ${sourceText(sources)}`;
+  return `화면 ${screens}, API ${apis}, 출처 ${sourceText(sources)}${named ? `, 이름 지정 ${named}개` : ''}`;
 }
 
 /** 상세에 보여 줄 접근 불가나 확인 필요의 이유 (4.3.1). 들어갈 수 있거나 이유를 모르면 null */
