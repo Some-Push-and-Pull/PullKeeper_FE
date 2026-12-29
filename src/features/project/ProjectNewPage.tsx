@@ -22,10 +22,10 @@ export function ProjectNewPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [values, setValues] = useState<ProjectForm>(() => ({ name: '', targetBaseUrl: '', excluded: '', defaultRunMode: 'SAFE', roles: [newRole()] }));
 
-  /** 값을 바꾸고 그 칸의 오류를 지움. 역할은 순서가 바뀔 수 있어 역할의 오류를 모두 지움 */
-  const change = (patch: Partial<ProjectForm>) => {
+  /** 값을 바꾸고 field로 시작하는 칸의 오류를 지움 */
+  const change = (patch: Partial<ProjectForm>, field = Object.keys(patch)[0]) => {
     setValues((old) => ({ ...old, ...patch }));
-    setErrors((old) => Object.fromEntries(Object.entries(old).filter(([field]) => !Object.keys(patch).some((key) => field.startsWith(key)))));
+    setErrors((old) => Object.fromEntries(Object.entries(old).filter(([name]) => !name.startsWith(field))));
   };
 
   const submit = () => {
@@ -86,8 +86,8 @@ export function ProjectNewPage() {
             />
             <hr className="border-line" />
             <section className="space-y-3">
-              <SectionTitle title="역할 및 테스트 계정" note="권한이 높은 역할을 위에 놓아 주세요" />
-              <RoleFields roles={values.roles} onChange={(roles) => change({ roles })} errorOf={(field) => errors[field]} />
+              <SectionTitle title="역할 및 테스트 계정" note="권한이 높은 역할을 위에 놓아 주세요. 왼쪽 손잡이를 끌어 순서를 바꿉니다" />
+              <RoleFields roles={values.roles} errors={errors} onChange={(roles, field) => change({ roles }, field)} />
             </section>
             <hr className="border-line" />
             <section className="space-y-2.5">
