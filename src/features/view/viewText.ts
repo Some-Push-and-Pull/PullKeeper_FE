@@ -1,4 +1,4 @@
-import type { BlockReason, CollectSource, ParamLocation, ScreenEndpoint, ScreenSummary } from './viewApi';
+import type { BlockReason, CollectSource, Endpoint, EndpointAccess, ParamLocation, ScreenEndpoint, ScreenSummary, UnknownReason } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
 
@@ -54,6 +54,42 @@ export function enterState(screen: ScreenSummary, roleId: number): EnterState {
   const view = screen.views.find((v) => v.roleId === roleId);
   if (view?.access === 'DENIED' || view?.access === 'LOGIN_REDIRECT') return 'denied';
   return view?.access === 'ENTERED' && !view.allRequestsFailed ? 'open' : 'check';
+}
+
+const UNKNOWN_LABEL: Record<UnknownReason, string> = {
+  NOT_SENT: '보내지 않음',
+  BAD_VALUE: '요청 값 문제',
+  NOT_FOUND: '대상 없음',
+  SERVER_ERROR: '서버 오류',
+  LOGIN_FAILED: '로그인 실패',
+};
+
+/** 고른 역할의 판정. 판정이 없으면 undefined */
+export const accessOf = (endpoint: Endpoint, roleId: number) => endpoint.access.find((a) => a.roleId === roleId);
+
+/** API의 표시 (4.2.3). 판정이 없거나 모르는 값이면 쓸 수 있는 것처럼 보이지 않게 "확인 필요"로 처리 */
+export function callState(access?: EndpointAccess): EnterState {
+  if (access?.result === 'UNAUTHORIZED' || access?.result === 'FORBIDDEN') return 'denied';
+  return access?.result === 'ALLOWED' ? 'open' : 'check';
+}
+
+/** "확인 필요"와 이유 */
+export function unknownText(access?: EndpointAccess): string {
+  const reason = access?.unknownReason;
+  return reason ? `확인 필요: ${UNKNOWN_LABEL[reason] ?? reason}` : '확인 필요';
+}
+
+/** 막힌 이유. 거부 문구를 200으로 주는 웹도 있어 응답 코드가 아닌 서버의 판정을 사용 */
+export function deniedText(access?: EndpointAccess): string | null {
+  if (access?.result === 'UNAUTHORIZED') return '401, 로그인 필요';
+  return access?.result === 'FORBIDDEN' ? '403, 권한 부족' : null;
+}
+
+/** 고른 역할이 호출할 수 있는 API 수 / 전체. 로그인에 실패한 역할은 모두 막힌 것처럼 보이지 않게 숫자 대신 "확인 필요" (4.2.1) */
+export function callableText(endpoints: Endpoint[], roleId: number): string {
+  const list = endpoints.map((e) => accessOf(e, roleId));
+  if (list.some((a) => a?.unknownReason === 'LOGIN_FAILED')) return '호출 가능 수 확인 필요';
+  return `호출 가능 ${list.filter((a) => callState(a) === 'open').length} / ${list.length}`;
 }
 
 /** 요청을 보내지 않고 막은 이유 (4.4.4) */

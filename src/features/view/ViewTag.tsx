@@ -1,5 +1,6 @@
 import { Tag } from '../../components/Badge';
-import type { EnterState } from './viewText';
+import type { EndpointAccess } from './viewApi';
+import { callState, unknownText, type EnterState } from './viewText';
 
 /** 자물쇠가 붙은 "접근 불가". 화면과 API에 함께 씀 */
 export function DeniedTag() {
@@ -20,4 +21,16 @@ export function DeniedTag() {
 export function EnterTag({ state }: { state: EnterState }) {
   if (state === 'denied') return <DeniedTag />;
   return state === 'check' ? <Tag tone="warning">확인 필요</Tag> : <Tag tone="success">진입 가능</Tag>;
+}
+
+/** 고른 역할로 이 API를 부를 수 있는지 (4.2.3). 부를 수 있으면 표시 없음. 전체 API 목록과 화면 상세의 표에 함께 씀 */
+export function AccessTag({ access }: { access?: EndpointAccess }) {
+  const state = callState(access);
+  if (state === 'open') return null;
+  if (state === 'denied') return <DeniedTag />;
+  return (
+    <span className="rounded-md bg-warning-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-warning inset-ring inset-ring-warning-line">
+      {unknownText(access)}
+    </span>
+  );
 }
