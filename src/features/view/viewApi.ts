@@ -68,6 +68,53 @@ export interface Endpoint {
   access: EndpointAccess[];
 }
 
+export type ParamLocation = 'PATH' | 'QUERY' | 'HEADER' | 'COOKIE' | 'BODY';
+export type BodyType = 'NONE' | 'JSON' | 'FORM' | 'MULTIPART' | 'TEXT' | 'BINARY';
+export type BlockReason = 'DANGEROUS' | 'SAFE_MODE' | 'EXCLUDED';
+
+export interface EndpointParam {
+  location: ParamLocation;
+  name: string;
+  valueType: string | null;
+  /** 모르면 null */
+  isRequired: boolean | null;
+  exampleValue: string | null;
+}
+
+/** 구조 파악 때 보낸 요청과 받은 응답 하나. 막은 요청은 blockReason만 있고 응답 값은 null */
+export interface Exchange {
+  exchangeId: number;
+  kind: 'CRAWLED' | 'PROBE' | 'CROSS_REPLAY';
+  accountAlias: string | null;
+  url: string;
+  pageUrl: string | null;
+  reqHeaders: Record<string, string>;
+  reqBodyType: BodyType;
+  reqBody: string | null;
+  statusCode: number | null;
+  timeMs: number | null;
+  resHeaders: Record<string, string> | null;
+  resContentType: string | null;
+  /** 잘리기 전의 원래 크기 */
+  resSizeBytes: number | null;
+  /** 파일 응답이면 null */
+  resBody: string | null;
+  resTruncated: boolean;
+  blockReason: BlockReason | null;
+  recordedAt: string;
+}
+
+export interface EndpointDetail {
+  endpointId: number;
+  method: string;
+  host: string;
+  pathTemplate: string;
+  params: EndpointParam[];
+  access: EndpointAccess;
+  /** 고른 역할로 보낸 요청. 화면에는 첫 번째를 먼저 표시 */
+  exchanges: Exchange[];
+}
+
 // 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
 const FIXED = { staleTime: Infinity };
 
@@ -99,3 +146,11 @@ export function useScreenDetails(screenIds: number[]) {
   const retry = () => queryClient.refetchQueries({ queryKey: ['screens'], predicate: (q) => q.state.status === 'error' });
   return { ...result, retry };
 }
+
+/** 펼친 줄의 요청과 응답 (4.4.2). 역할마다 따로 저장해 앞 역할의 응답이 남지 않게 함 */
+export const useEndpointDetail = (endpointId: number, roleId: number) =>
+  useQuery({
+    queryKey: ['endpoints', endpointId, roleId],
+    queryFn: () => api.get<EndpointDetail>(`/endpoints/${endpointId}?roleId=${roleId}`),
+    ...FIXED,
+  });
