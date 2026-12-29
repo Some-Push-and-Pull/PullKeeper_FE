@@ -2,206 +2,152 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { Button, buttonClass } from '../../components/Button';
-import { Field, inputClass } from '../../components/Field';
+import { AreaField, Field } from '../../components/Field';
+import { useErrorFocus } from '../../components/useErrorFocus';
 import { Breadcrumb } from '../../layout/Breadcrumb';
 import { useCreateProject, type RunMode } from './projectApi';
+import { checkProject, newRole, toNewProject, URL_ERROR, type FormErrors, type ProjectForm } from './projectForm';
+import { RoleFields } from './RoleFields';
 
-const newAccount = () => ({ key: crypto.randomUUID(), alias: '', loginId: '', password: '', isDisposable: false });
-const newRole = () => ({ key: crypto.randomUUID(), displayName: '', accounts: [newAccount()] });
+const MODES: { value: RunMode; label: string; note: string }[] = [
+  { value: 'SAFE', label: '안전 모드', note: '조회 요청만 보냅니다. 데이터를 바꾸는 요청은 보내지 않고 내용만 기록합니다' },
+  { value: 'FULL', label: '전체 실행 모드', note: '제외 범위가 아니면 저장, 수정, 삭제 요청까지 보냅니다' },
+];
 
-/** 새 프로젝트 (2.1.1). 역할 순서 바꾸기와 설정 화면(2.1.5)은 담당자가 이 코드를 이어서 만든다 */
+/** 새 프로젝트 (2.1.1). 저장만 하고 구조 파악은 시작하지 않음 */
 export function ProjectNewPage() {
   const navigate = useNavigate();
   const create = useCreateProject();
-  const [name, setName] = useState('');
-  const [url, setUrl] = useState('');
-  const [excluded, setExcluded] = useState('');
-  const [mode, setMode] = useState<RunMode>('SAFE');
-  const [roles, setRoles] = useState([newRole()]);
+  const { form, markSent } = useErrorFocus(create.isPending);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [values, setValues] = useState<ProjectForm>(() => ({ name: '', targetBaseUrl: '', excluded: '', defaultRunMode: 'SAFE', roles: [newRole()] }));
 
-  type Role = (typeof roles)[number];
-  type Account = Role['accounts'][number];
-  const patchRole = (key: string, patch: Partial<Role>) =>
-    setRoles((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  const patchAccount = (role: Role, key: string, patch: Partial<Account>) =>
-    patchRole(role.key, { accounts: role.accounts.map((a) => (a.key === key ? { ...a, ...patch } : a)) });
+  /** 값을 바꾸고 그 칸의 오류를 지움. 역할은 순서가 바뀔 수 있어 역할의 오류를 모두 지움 */
+  const change = (patch: Partial<ProjectForm>) => {
+    setValues((old) => ({ ...old, ...patch }));
+    setErrors((old) => Object.fromEntries(Object.entries(old).filter(([field]) => !Object.keys(patch).some((key) => field.startsWith(key)))));
+  };
 
-  const failure = create.error instanceof ApiError ? create.error : null;
-  const errorField = failure?.code === 'INVALID_TARGET_URL' ? 'targetBaseUrl' : failure?.field;
-  const errorOf = (field: string) => (errorField === field ? failure?.message : undefined);
+  const submit = () => {
+    if (create.isPending) return;
+    markSent();
+    const found = checkProject(values);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return create.reset();
+    create.mutate(toNewProject(values), {
+      onSuccess: () => navigate('/projects', { state: { saved: true } }),
+      onError: (e) => setErrors(fieldErrors(e)),
+    });
+  };
 
   return (
     <>
-    <Breadcrumb current="새 프로젝트" />
-    <main className="max-w-[1248px] p-6">
-      <h1 className="text-xl font-semibold">새 프로젝트</h1>
-      <p className="mb-5 text-note text-muted">진단 대상과 역할별 테스트 계정을 등록합니다</p>
-      <form
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate(
-            {
-              name,
-              targetBaseUrl: url,
-              excludedPaths: excluded.split('\n').map((s) => s.trim()).filter(Boolean),
-              defaultRunMode: mode,
-              roles: roles.map((r) => ({
-                displayName: r.displayName,
-                accounts: r.accounts.map(({ key: _, ...account }) => account),
-              })),
-            },
-            { onSuccess: () => navigate('/projects') },
-          );
-        }}
-      >
-        <section className="space-y-4 rounded border border-line bg-surface p-5">
-          <Field label="프로젝트명" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} error={errorOf('name')} />
-          <Field
-            label="대상 URL"
-            required
-            maxLength={500}
-            placeholder="https://"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            error={errorOf('targetBaseUrl')}
-          />
-          <label className="block">
-            <span className="mb-1 block font-medium">제외 범위</span>
-            <textarea
-              rows={3}
-              className={inputClass()}
-              placeholder="/admin/system/*"
-              value={excluded}
-              onChange={(e) => setExcluded(e.target.value)}
+      <Breadcrumb current="새 프로젝트" />
+      <main className="px-6 pt-6 pb-8">
+        <h1 className="text-xl font-semibold">새 프로젝트</h1>
+        <p className="mb-5 text-note text-muted">진단 대상과 역할별 테스트 계정을 등록합니다</p>
+        <form
+          ref={form}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className="max-w-[1200px] rounded-lg border border-line bg-surface"
+        >
+          <div className="space-y-5 p-6">
+            <Field
+              label="프로젝트명"
+              required
+              maxLength={100}
+              placeholder="예: [고객사] 웹 진단"
+              value={values.name}
+              onChange={(e) => change({ name: e.target.value })}
+              error={errors.name}
             />
-            <span className="text-xs text-muted">한 줄에 하나씩 적습니다. 끝의 *는 그 아래 전부를 뜻합니다. 적지 않은 곳은 모두 진단합니다. 저장, 수정, 삭제 요청을 보낼지는 실행 모드로 정합니다.</span>
-          </label>
-        </section>
-
-        <section className="space-y-4">
-          <div>
-            <h2 className="font-bold">역할과 테스트 계정</h2>
-            <p className="text-muted">권한이 높은 역할부터 위에 적습니다.</p>
-          </div>
-          {roles.map((role, r) => (
-            <fieldset key={role.key} className="space-y-4 rounded border border-line bg-surface p-5">
-              <legend className="sr-only">역할 {r + 1}</legend>
-              <div className="flex items-end gap-3">
-                <Field
-                  className="flex-1"
-                  label="직급 이름"
-                  required
-                  maxLength={50}
-                  value={role.displayName}
-                  onChange={(e) => patchRole(role.key, { displayName: e.target.value })}
-                  error={errorOf(`roles[${r}].displayName`)}
-                />
-                {roles.length > 1 && (
-                  <Button variant="secondary" onClick={() => setRoles(roles.filter((x) => x.key !== role.key))}>
-                    역할 삭제
-                  </Button>
-                )}
+            <Field
+              label="대상 URL"
+              required
+              maxLength={500}
+              inputMode="url"
+              placeholder="https://"
+              hint="구조 파악을 시작할 주소 하나를 입력합니다"
+              value={values.targetBaseUrl}
+              onChange={(e) => change({ targetBaseUrl: e.target.value })}
+              error={errors.targetBaseUrl}
+            />
+            <AreaField
+              label="제외 범위 (선택)"
+              rows={4}
+              placeholder="한 줄에 URL 또는 경로 하나"
+              hint="적지 않은 곳은 모두 진단합니다. 제외 범위에는 요청을 보내지 않습니다. 끝에 *를 붙이면 그 아래 전부를 뺍니다. 저장, 수정, 삭제 요청을 보낼지는 아래 실행 모드로 정합니다"
+              value={values.excluded}
+              onChange={(e) => change({ excluded: e.target.value })}
+              error={errors.excludedPaths}
+            />
+            <hr className="border-line" />
+            <section className="space-y-3">
+              <SectionTitle title="역할 및 테스트 계정" note="권한이 높은 역할을 위에 놓아 주세요" />
+              <RoleFields roles={values.roles} onChange={(roles) => change({ roles })} errorOf={(field) => errors[field]} />
+            </section>
+            <hr className="border-line" />
+            <section className="space-y-2.5">
+              <SectionTitle title="실행 모드" note="시작 확인창에서 다시 확인하고 바꿀 수 있습니다" />
+              <div role="radiogroup" aria-label="실행 모드" className="flex flex-wrap gap-3">
+                {MODES.map(({ value, label, note }) => (
+                  <label
+                    key={value}
+                    className="flex flex-[1_1_320px] cursor-pointer gap-3 rounded-lg border border-line p-4 has-checked:border-brand has-checked:bg-brand-soft has-checked:inset-ring-[0.5px] has-checked:inset-ring-brand"
+                  >
+                    <input
+                      type="radio"
+                      name="mode"
+                      checked={values.defaultRunMode === value}
+                      onChange={() => change({ defaultRunMode: value })}
+                      className="mt-0.5 size-[18px]! shrink-0"
+                    />
+                    <span>
+                      <strong className="block font-semibold">{label}</strong>
+                      <span className="mt-1 block text-note text-muted">{note}</span>
+                    </span>
+                  </label>
+                ))}
               </div>
-              {role.accounts.map((account, a) => {
-                const at = `roles[${r}].accounts[${a}]`;
-                return (
-                  <div key={account.key} className="flex flex-wrap items-end gap-3">
-                    <Field
-                      className="min-w-32 flex-1"
-                      label="별칭"
-                      required
-                      maxLength={50}
-                      value={account.alias}
-                      onChange={(e) => patchAccount(role, account.key, { alias: e.target.value })}
-                      error={errorOf(`${at}.alias`)}
-                    />
-                    <Field
-                      className="min-w-40 flex-1"
-                      label="아이디"
-                      required
-                      maxLength={255}
-                      autoComplete="off"
-                      value={account.loginId}
-                      onChange={(e) => patchAccount(role, account.key, { loginId: e.target.value })}
-                      error={errorOf(`${at}.loginId`)}
-                    />
-                    <Field
-                      className="min-w-40 flex-1"
-                      label="비밀번호"
-                      type="password"
-                      required
-                      maxLength={120}
-                      autoComplete="new-password"
-                      value={account.password}
-                      onChange={(e) => patchAccount(role, account.key, { password: e.target.value })}
-                      error={errorOf(`${at}.password`)}
-                    />
-                    <label className="flex items-center gap-2 py-2">
-                      <input
-                        type="checkbox"
-                        checked={account.isDisposable}
-                        onChange={(e) => patchAccount(role, account.key, { isDisposable: e.target.checked })}
-                      />
-                      일회용
-                    </label>
-                    {role.accounts.length > 1 && (
-                      <Button
-                        variant="secondary"
-                        onClick={() => patchRole(role.key, { accounts: role.accounts.filter((x) => x.key !== account.key) })}
-                      >
-                        삭제
-                      </Button>
-                    )}
-                  </div>
-                );
-              })}
-              {role.accounts.length === 1 && (
-                <p className="text-xs text-muted">
-                  계정이 1개뿐이라 같은 역할의 다른 사용자 데이터 접근은 확인할 수 없습니다
-                </p>
-              )}
-              <Button variant="secondary" onClick={() => patchRole(role.key, { accounts: [...role.accounts, newAccount()] })}>
-                계정 추가
-              </Button>
-            </fieldset>
-          ))}
-          <Button variant="secondary" onClick={() => setRoles([...roles, newRole()])}>
-            역할 추가
-          </Button>
-          <p className="rounded border border-line bg-surface p-5">
-            <b>비로그인</b> <span className="text-muted">모든 프로젝트에 자동으로 포함됩니다</span>
-          </p>
-        </section>
-
-        <fieldset className="space-y-2 rounded border border-line bg-surface p-5">
-          <legend className="sr-only">실행 모드</legend>
-          <p className="font-medium">실행 모드</p>
-          <label className="flex items-center gap-2">
-            <input type="radio" name="mode" checked={mode === 'SAFE'} onChange={() => setMode('SAFE')} />
-            안전 모드
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" name="mode" checked={mode === 'FULL'} onChange={() => setMode('FULL')} />
-            전체 실행 모드
-          </label>
-        </fieldset>
-
-        {create.error && !errorField && (
-          <p role="alert" className="text-danger">
-            {create.error.message}
-          </p>
-        )}
-        <div className="flex justify-end gap-2">
-          <Link to="/projects" className={buttonClass('secondary')}>
-            취소
-          </Link>
-          <Button type="submit" disabled={create.isPending}>
-            저장
-          </Button>
-        </div>
-      </form>
-    </main>
+            </section>
+            {create.isError && Object.keys(errors).length === 0 && <SaveError error={create.error} />}
+          </div>
+          <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+            <Link to="/projects" className={buttonClass('secondary')}>취소</Link>
+            <Button type="submit" disabled={create.isPending}>저장</Button>
+          </div>
+        </form>
+      </main>
     </>
+  );
+}
+
+/** 서버가 알려 준 틀린 칸. 어느 칸인지 모르면 비움 */
+function fieldErrors(error: Error): FormErrors {
+  if (!(error instanceof ApiError)) return {};
+  if (error.code === 'INVALID_TARGET_URL') return { targetBaseUrl: URL_ERROR };
+  return error.field ? { [error.field]: error.message } : {};
+}
+
+/** 어느 칸이 틀렸는지 말할 수 없는 오류. 예: 이름 겹침, 서버 오류, 연결 끊김 */
+function SaveError({ error }: { error: Error }) {
+  const known = error instanceof ApiError && error.status < 500;
+  return (
+    <p role="alert" className="font-medium text-danger">
+      {known ? error.message : '프로젝트를 저장하지 못했습니다. 잠시 후 다시 시도하세요.'}
+    </p>
+  );
+}
+
+function SectionTitle({ title, note }: { title: string; note: string }) {
+  return (
+    <div>
+      <h2 className="text-base font-semibold">{title}<span aria-hidden> *</span></h2>
+      <p className="text-note text-muted">{note}</p>
+    </div>
   );
 }
