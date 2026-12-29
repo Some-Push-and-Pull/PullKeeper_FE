@@ -1,4 +1,4 @@
-import type { CollectSource, ScreenEndpoint, ScreenSummary } from './viewApi';
+import type { BlockReason, CollectSource, ParamLocation, ScreenEndpoint, ScreenSummary } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
 
@@ -54,4 +54,31 @@ export function enterState(screen: ScreenSummary, roleId: number): EnterState {
   const view = screen.views.find((v) => v.roleId === roleId);
   if (view?.access === 'DENIED' || view?.access === 'LOGIN_REDIRECT') return 'denied';
   return view?.access === 'ENTERED' && !view.allRequestsFailed ? 'open' : 'check';
+}
+
+/** 요청을 보내지 않고 막은 이유 (4.4.4) */
+export const BLOCK_LABEL: Record<BlockReason, string> = {
+  DANGEROUS: '위험한 요청',
+  SAFE_MODE: '안전 모드',
+  EXCLUDED: '진단 제외 범위',
+};
+
+/** 파라미터의 위치 (4.4.3) */
+export const LOCATION_LABEL: Record<ParamLocation, string> = {
+  PATH: '경로',
+  QUERY: '쿼리',
+  HEADER: '헤더',
+  COOKIE: '쿠키',
+  BODY: '본문',
+};
+
+const TYPE_LABEL: Record<string, string> = { number: '숫자', integer: '숫자', string: '글자', boolean: '참/거짓' };
+
+/** 파라미터의 형식. 모르면 빈칸 */
+export const typeText = (type: string | null) => (type ? (TYPE_LABEL[type.toLowerCase()] ?? type) : '');
+
+export function sizeText(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
