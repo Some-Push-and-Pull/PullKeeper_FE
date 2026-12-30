@@ -44,6 +44,8 @@
   --color-teal: #1e5560;
   /* 메서드와 상태 표시의 옅은 바탕 */
   --color-success-soft: #e8f1ec;
+  /* 끝난 단계를 잇는 선 */
+  --color-success-line: #bcd3c6;
   --color-warning-chip: #faf0d8;
   --color-info-soft: #e9eef6;
   --color-purple-soft: #f1ebf5;

@@ -4,6 +4,7 @@ import { Button } from '../../components/Button';
 import { Empty, Failed, Loading } from '../../components/States';
 import { MODE_LABEL, useProject, useRoles, type Project } from '../project/projectApi';
 import { useCrawlRuns, type CrawlRun } from './crawlApi';
+import { RunProgress } from './RunProgress';
 import { RunTable } from './RunTable';
 import { StartDialog } from './StartDialog';
 
@@ -19,6 +20,7 @@ function Crawl({ project }: { project: Project }) {
   const runs = useCrawlRuns(project.projectId);
   const roles = useRoles(String(project.projectId));
   const [confirming, setConfirming] = useState(false);
+  const latest = runs.data?.[0];
 
   return (
     <div className="space-y-5">
@@ -26,13 +28,23 @@ function Crawl({ project }: { project: Project }) {
         <dl className="contents">
           <Fact label="대상 URL">{project.targetBaseUrl}</Fact>
           <Fact label="실행 모드">{MODE_LABEL[project.defaultRunMode]}</Fact>
-          <Fact label="역할">{roles.isError ? '불러오지 못했습니다.' : roles.data?.map((r) => r.displayName).join(', ')}</Fact>
+          <Fact label="역할">{roles.data?.map((r) => r.displayName).join(', ') ?? (roles.isError && '불러오지 못했습니다.')}</Fact>
         </dl>
-        <StartButton latest={runs.data?.[0]} loading={runs.isPending} onClick={() => setConfirming(true)} />
+        {/* 실패하면 아래 진행 상황에 같은 버튼이 나옴 */}
+        {latest?.status !== 'FAILED' && <StartButton latest={latest} loading={runs.isPending} onClick={() => setConfirming(true)} />}
       </section>
+      {latest && (
+        <RunProgress
+          key={latest.crawlRunId}
+          projectId={project.projectId}
+          run={latest}
+          isCurrent={latest.crawlRunId === project.currentCrawlRunId}
+          onRestart={() => setConfirming(true)}
+        />
+      )}
       {runs.isPending ? (
         <Loading />
-      ) : runs.isError ? (
+      ) : !runs.data ? (
         <Failed message="실행 기록을 불러오지 못했습니다." error={runs.error} onRetry={() => runs.refetch()} />
       ) : (
         <section className="overflow-hidden rounded-lg border border-line bg-surface">
