@@ -3,6 +3,7 @@ import { Button } from '../../components/Button';
 import { inputClass } from '../../components/Field';
 import { Empty, Failed, Loading } from '../../components/States';
 import { Table } from '../../components/Table';
+import { AccessTable } from './AccessTable';
 import { API_HEAD, ApiRow } from './ApiRow';
 import { useRole } from './useRole';
 import { useViewParams } from './useViewParams';
@@ -10,17 +11,47 @@ import { useEndpoints, useScreenDetails, useScreens, type Endpoint } from './vie
 import { callableText, callerText } from './viewText';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+const MODES = [
+  { value: 'folder', label: '목록' },
+  { value: 'access', label: '권한 표' },
+];
 const folderOf = (e: Endpoint) => e.folderPath || '/';
 
-/** 화면과 상관없이 찾은 API를 모두 보여 주는 목록 (4.4.1) */
+/** 화면과 상관없이 찾은 API를 모두 보여 주는 목록 (4.4.1)과 권한 표 (4.2.3) */
 export function ApiList({ runId }: { runId: number }) {
   const endpoints = useEndpoints(runId);
+  const { isTable, change } = useViewParams();
 
   if (endpoints.isPending) return <Loading rows={6} />;
   if (endpoints.isError) {
     return <Failed message="API 목록을 불러오지 못했습니다." error={endpoints.error} onRetry={() => endpoints.refetch()} />;
   }
-  return <Folders runId={runId} endpoints={endpoints.data} />;
+  return (
+    // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 211px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
+    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-211px)] space-y-3 bg-surface p-6">
+      <div role="group" aria-label="보는 방법" className="flex w-fit rounded-md bg-canvas p-0.5">
+        {MODES.map((m) => {
+          const picked = isTable === (m.value === 'access');
+          return (
+            <button
+              key={m.value}
+              type="button"
+              aria-pressed={picked}
+              onClick={() => change({ list: m.value })}
+              className={`h-8 rounded-md px-3 text-sm -outline-offset-2 ${picked ? 'bg-brand text-on-brand' : 'hover:bg-line'}`}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+      {isTable && <AccessTable runId={runId} endpoints={endpoints.data} />}
+      {/* 권한 표를 보고 돌아와도 거르기와 펼친 폴더가 남도록 지우지 않고 감춤 */}
+      <div hidden={isTable} className="space-y-3">
+        <Folders runId={runId} endpoints={endpoints.data} />
+      </div>
+    </section>
+  );
 }
 
 function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] }) {
@@ -60,8 +91,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
     setOpened(opened.includes(folder) ? opened.filter((f) => f !== folder) : [...opened, folder]);
 
   return (
-    // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 211px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
-    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-211px)] space-y-3 bg-surface p-6">
+    <>
       <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2.5">
         <input
           type="search"
@@ -110,6 +140,6 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
       ) : (
         <Empty title={filtering ? '맞는 API가 없습니다.' : '찾은 API가 없습니다.'} />
       )}
-    </section>
+    </>
   );
 }
