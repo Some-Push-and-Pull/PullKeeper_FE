@@ -57,9 +57,7 @@ export function RunProgress({ projectId, run, isCurrent, onRestart }: { projectI
       {blockedHosts.length > 0 && (
         <div className="space-y-1.5 border-t border-line pt-3.5 text-note">
           <h3 className="font-semibold">막은 주소</h3>
-          <ul className="flex max-h-28 flex-wrap gap-x-4 gap-y-1 overflow-y-auto">
-            {blockedHosts.map((b) => <li key={b.host} className="break-all">{b.host} {b.count}번</li>)}
-          </ul>
+          <p className="max-h-28 overflow-y-auto wrap-break-word">{blockedHosts.map((b) => `${b.host} ${b.count}번`).join(', ')}</p>
         </div>
       )}
       {detail.isError && (
