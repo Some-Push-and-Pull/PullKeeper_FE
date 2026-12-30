@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, send } from '../../api/client';
+import { fileNameOf, saveFile } from './exportFile';
 
 /** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
 
@@ -224,4 +225,13 @@ export const useEndpointDetail = (endpointId: number, roleId: number) =>
     queryKey: ['endpoints', endpointId, roleId],
     queryFn: () => api.get<EndpointDetail>(`/endpoints/${endpointId}?roleId=${roleId}`),
     ...FIXED,
+  });
+
+/** Postman 파일 받아 저장하기 (VIEW-012). 토큰이 있어야 받을 수 있어 링크로 바로 열지 않음 */
+export const usePostmanExport = (runId: number) =>
+  useMutation({
+    mutationFn: async () => {
+      const res = await send('GET', `/crawl-runs/${runId}/exports/postman`);
+      saveFile(await res.blob(), fileNameOf(res.headers.get('Content-Disposition'), 'Postman.json'));
+    },
   });
