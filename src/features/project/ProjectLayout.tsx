@@ -17,7 +17,7 @@ export function ProjectLayout() {
   const onSettings = useMatch('/projects/:projectId/settings');
 
   if (project.isPending) return <main className="p-6"><Loading /></main>;
-  if (project.isError) {
+  if (project.isError && !project.data) {
     // 숫자가 아닌 주소는 400으로 온다. 사용자에게는 똑같이 없는 프로젝트다
     const e = project.error;
     const error = e instanceof ApiError && e.status === 400 ? new ApiError(404, e.code, e.message) : e;

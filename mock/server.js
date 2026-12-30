@@ -1,5 +1,5 @@
 import { captureImage, hasCapture } from './captures.js';
-import { crawlRoute } from './crawlRuns.js';
+import { crawlRoute, crawlRunRoute } from './crawlRuns.js';
 import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
@@ -10,7 +10,6 @@ import { projectRoute } from './projects.js';
 
 const { screens, endpoints } = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
 
-const RUN_ID = 12;
 const HOST = 'pushme.lab';
 const ROLES = [
   { roleId: 1, displayName: '관리자', level: 3 },
@@ -151,9 +150,9 @@ function route(method, url, body) {
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
-  if (pathname === `/crawl-runs/${RUN_ID}/summary`) return summary();
-  if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
-  if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();
+  // 화면 지도의 데이터는 하나라 어느 실행이든 같은 내용으로 답함
+  const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|endpoints))?$/.exec(pathname) ?? [];
+  if (runId) return part ? { summary, screens: screenList, endpoints: endpointList }[part]() : crawlRunRoute(Number(runId), currentMember());
 
   const [, id] = /^\/screens\/(\d+)$/.exec(pathname) ?? [];
   if (id) {
