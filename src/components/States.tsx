@@ -6,7 +6,8 @@ import { Icon, type IconName } from './Icon';
 
 /** 로딩, 빈 화면, 오류는 모든 화면이 이 세 개를 쓴다 (C.8) */
 
-const BOX = 'flex flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface p-6 text-center';
+const CENTER = 'flex flex-col items-center justify-center gap-1 p-6 text-center';
+const BOX = `${CENTER} rounded-lg border border-line bg-surface`;
 
 /** 표와 같은 줄 높이의 자리 표시 */
 export function Loading({ rows = 3 }: { rows?: number }) {
@@ -23,10 +24,10 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** 없다는 사실 한 줄(title), 보조 설명(note), 다음에 할 일 버튼 하나(children). 화면 전체가 비었으면 tall로 상자를 키움 */
-export function Empty({ icon, title, note, tall, children }: { icon?: IconName; title?: string; note?: string; tall?: boolean; children?: ReactNode }) {
+/** 없다는 사실 한 줄(title), 보조 설명(note), 다음에 할 일 버튼 하나(children). 화면 전체가 비었으면 tall로 상자를 키우고, 카드 안에 넣으면 inset으로 바깥 선을 뺌 */
+export function Empty({ icon, title, note, tall, inset, children }: { icon?: IconName; title?: string; note?: string; tall?: boolean; inset?: boolean; children?: ReactNode }) {
   return (
-    <div className={`${BOX} ${tall ? 'min-h-[420px]' : 'min-h-44'}`}>
+    <div className={`${inset ? `${CENTER} min-h-80` : `${BOX} ${tall ? 'min-h-[420px]' : 'min-h-44'}`}`}>
       {icon && (
         <span className="mb-2.5 flex size-14 items-center justify-center rounded-lg bg-brand-soft text-brand">
           <Icon name={icon} size={28} />
