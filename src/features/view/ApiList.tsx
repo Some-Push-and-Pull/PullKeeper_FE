@@ -4,9 +4,10 @@ import { inputClass } from '../../components/Field';
 import { Empty, Failed, Loading } from '../../components/States';
 import { Table } from '../../components/Table';
 import { API_HEAD, ApiRow } from './ApiRow';
+import { useRole } from './useRole';
 import { useViewParams } from './useViewParams';
 import { useEndpoints, useScreenDetails, useScreens, type Endpoint } from './viewApi';
-import { callerText } from './viewText';
+import { callableText, callerText } from './viewText';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const folderOf = (e: Endpoint) => e.folderPath || '/';
@@ -43,8 +44,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
   const screens = useScreens(runId);
   const details = useScreenDetails([...new Set(shown.filter((e) => isOpen(folderOf(e))).flatMap((e) => e.screenIds))]);
 
-  // TODO: "역할로 보기"에서 고른 역할로 바꾸기 (T35). 지금은 첫 번째 역할
-  const roleId = endpoints[0]?.access[0]?.roleId ?? 0;
+  const roleId = useRole(runId, endpoints[0]?.access ?? []);
 
   const callersOf = (e: Endpoint) =>
     e.screenIds.map((id) => {
@@ -76,7 +76,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
           {METHODS.map((m) => <option key={m}>{m}</option>)}
         </select>
         <p role="status" className="text-note">
-          {filtering ? `API ${shown.length} / ${endpoints.length}` : `API ${endpoints.length}개`}
+          {callableText(endpoints, roleId)}{filtering && `, 찾은 API ${shown.length}개`}
         </p>
       </div>
 
@@ -98,7 +98,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
                     <button type="button" disabled={filtering} aria-expanded={isOpen(folder)} onClick={() => toggle(folder)} className="flex w-full items-center gap-2 text-left">
                       <span aria-hidden className="text-note font-normal">{isOpen(folder) ? '▾' : '▸'}</span>
                       <span className="font-mono text-note">{folder}</span>
-                      <span className="text-note font-normal">{items.length}개</span>
+                      <span className="text-note font-normal">{callableText(endpoints.filter((e) => folderOf(e) === folder), roleId)}</span>
                     </button>
                   </th>
                 </tr>

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { Method } from '../../components/Badge';
 import { ApiDetail } from './ApiDetail';
 import type { Endpoint } from './viewApi';
-import { paramText, sourceText } from './viewText';
+import { AccessTag } from './ViewTag';
+import { accessOf, deniedText, paramText, sourceText } from './viewText';
 
 export const API_HEAD = [
   { label: '메서드', width: '7%' },
@@ -30,16 +31,21 @@ interface Props {
 /** API 한 줄 (4.4.1). 누르면 바로 아래에 수집 출처(4.4.6)와 요청, 응답(4.4.2)을 펼침 */
 export function ApiRow({ endpoint, roleId, callers, when }: Props) {
   const [open, setOpen] = useState(false);
+  const access = accessOf(endpoint, roleId);
+  const denied = deniedText(access);
 
   return (
     <>
       {/* 줄 어디를 눌러도 펼침. 키보드로는 주소의 버튼을 사용 */}
-      <tr aria-selected={open} onClick={() => setOpen(!open)} className="cursor-pointer">
+      <tr aria-selected={open} onClick={() => setOpen(!open)} className={`cursor-pointer ${denied ? 'text-muted' : ''}`}>
         <td><Method>{endpoint.method}</Method></td>
         <th scope="row">
-          <button type="button" aria-expanded={open} className="text-left font-mono text-note font-normal break-all">
-            {endpoint.pathTemplate}
-          </button>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <button type="button" aria-expanded={open} className="text-left font-mono text-note font-normal break-all">
+              {endpoint.pathTemplate}
+            </button>
+            <AccessTag access={access} />
+          </span>
         </th>
         <td className="text-note">
           {when ?? (callers.length ? callers.map((c) => <p key={c.to}><span className="break-all">{c.route}</span> {c.text}</p>) : '없음')}
@@ -51,6 +57,12 @@ export function ApiRow({ endpoint, roleId, callers, when }: Props) {
           <td colSpan={API_HEAD.length}>
             <div className="space-y-[18px] pt-[7px] pb-[11px]">
               <dl className="flex flex-wrap gap-x-6 gap-y-1 text-note">
+                {denied && (
+                  <div className="flex gap-2">
+                    <dt className="text-muted">막힌 이유</dt>
+                    <dd>{denied}</dd>
+                  </div>
+                )}
                 <div className="flex gap-2">
                   <dt className="text-muted">수집 출처</dt>
                   <dd>
