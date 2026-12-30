@@ -26,7 +26,8 @@ function params(vars, { query = '', reqJson, reqMultipart }) {
     exampleValue: value,
   });
   return [
-    ...vars.map(([name, value]) => param('PATH', name, value, true)),
+    // 서버처럼 이름이 같은 변수는 하나로 합치고 첫 번째 값을 예시로 사용
+    ...vars.filter(([name], i) => vars.findIndex(([n]) => n === name) === i).map(([name, value]) => param('PATH', name, value, true)),
     ...[...new URLSearchParams(query)].map(([name, value]) => param('QUERY', name, value)),
     ...Object.entries(reqJson ?? reqMultipart ?? {}).map(([name, value]) => param('BODY', name, String(value))),
   ];

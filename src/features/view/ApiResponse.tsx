@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BodyText } from './BodyText';
+import { isTextType } from './exchangeText';
 import type { Exchange } from './viewApi';
 import { sizeText } from './viewText';
 
@@ -47,12 +48,15 @@ export function ApiResponse({ exchange: x }: { exchange: Exchange }) {
           <Line label="응답 본문">
             {x.resBody ? (
               <BodyText text={x.resBody} />
+            ) : x.resSizeBytes && isTextType(x.resContentType) ? (
+              // 저장된 본문이 지워진 응답. 받은 본문이 없던 것처럼 보이지 않게 비워 둠
+              null
             ) : x.resSizeBytes ? (
               `파일 응답입니다 (${x.resContentType ?? '형식 모름'}, ${size}). 내용은 표시하지 않습니다.`
             ) : (
               '없음'
             )}
-            {x.resTruncated && <p className="mt-1.5 text-warning">앞부분만 저장했습니다.{size && ` 원래 크기 ${size}`}</p>}
+            {x.resBody && x.resTruncated && <p className="mt-1.5 text-warning">앞부분만 저장했습니다.{size && ` 원래 크기 ${size}`}</p>}
           </Line>
           <Line label="응답 헤더">
             {headers.length ? headers.map(([name, value]) => <p key={name} className="font-mono break-all">{name}: {value}</p>) : '없음'}

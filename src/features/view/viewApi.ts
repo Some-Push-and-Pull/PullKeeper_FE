@@ -55,8 +55,6 @@ export interface ScreenEndpoint {
   endpointId: number;
   isCommon: boolean;
   triggers: TriggerKind[];
-  elementTexts: string[];
-  elementKinds: (string | null)[];
 }
 
 /** 화면 상세에만 있는 역할별 진입 결과 */
