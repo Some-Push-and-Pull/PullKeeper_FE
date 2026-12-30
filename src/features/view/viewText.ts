@@ -1,4 +1,4 @@
-import type { BlockReason, CollectSource, ParamLocation, RoleSummary, RunSummary, ScreenEndpoint, ScreenSummary } from './viewApi';
+import type { BlockReason, CollectSource, ParamLocation, RoleSummary, RunSummary, ScreenDetail, ScreenEndpoint, ScreenSummary } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
 
@@ -79,6 +79,15 @@ export function screenNotice({ views }: ScreenSummary, roleId: number): string |
   if (view?.access === 'LOGIN_REDIRECT' || view?.access === 'DENIED') return `${denied[view.access]} 아래 API는 같은 역할로 직접 불러 본 결과입니다.`;
   if (view?.allRequestsFailed) return '이 화면에서 부른 요청이 모두 실패했습니다. 실제로 없는 화면일 수 있습니다.';
   return view?.access === 'UNKNOWN' ? view.unknownReason : null;
+}
+
+/** 상세에 보여 줄 넘어간 주소와 막힌 주소 (4.2.2). 화면의 주소와 같은 것은 이미 제목에 있어 뺌 */
+export function entryUrls({ routeTemplate, views }: ScreenDetail, roleId: number) {
+  const view = views.find((v) => v.roleId === roleId);
+  return {
+    redirectTo: view?.redirectTo ?? null,
+    blocked: view?.blockedUrls.filter((url) => url !== routeTemplate) ?? [],
+  };
 }
 
 export type EnterState = 'open' | 'denied' | 'check';
