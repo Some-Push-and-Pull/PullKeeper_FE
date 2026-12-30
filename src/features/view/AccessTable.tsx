@@ -18,16 +18,16 @@ export function AccessTable({ runId, endpoints }: { runId: number; endpoints: En
   // 서버가 직급이 높은 순서로 줌. 비로그인은 맨 뒤
   const { roles } = summary.data;
   const head = [
-    { label: '메서드', width: '7%' },
-    { label: '주소', width: '37%' },
-    ...roles.map((r) => ({ label: r.displayName, width: `${56 / roles.length}%` })),
+    { label: '메서드', width: '78px' },
+    { label: '주소' },
+    ...roles.map((r) => ({ label: r.displayName, width: '155px' })),
   ];
 
   return (
     <>
       <p className="text-note">API {endpoints.length}개, 역할 {roles.length}개</p>
       {/* 351px은 표 위의 모든 줄과 아래 여백의 높이. 화면이 낮아도 몇 줄은 보이게 함 */}
-      <Table head={head} minWidth={340 + roles.length * 155} dense maxHeight="max(320px, calc(100vh - 351px))">
+      <Table head={head} minWidth={378 + roles.length * 155} dense pinned maxHeight="max(320px, calc(100vh - 351px))">
         {endpoints.map((e) => (
           <tr key={e.endpointId}>
             <td><Method>{e.method}</Method></td>
