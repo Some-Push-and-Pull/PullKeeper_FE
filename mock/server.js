@@ -37,14 +37,30 @@ function screenAccess(screen, role) {
   return screen.path === '/share/{token}' ? 'UNKNOWN' : 'ENTERED';
 }
 
+/** 4.2.2의 표시를 확인하려고 넣은 예시. 사원(3)으로 볼 때만 나옴 */
+const ESTIMATED = '/ops/content';
+const ALL_FAILED = '/polls';
+const BLOCKED = { '/documents/{documentId}': ['/documents/38', '/documents/51'] };
+
+/** 화면 상세에만 있는 값 (VIEW-004) */
+function entry(screen, { roleId, access }) {
+  const blocked = roleId === 3 ? BLOCKED[screen.path] : null;
+  return {
+    rawUrl: null,
+    redirectTo: access === 'LOGIN_REDIRECT' ? '/login' : null,
+    blockedUrls: blocked ?? (access === 'DENIED' || access === 'LOGIN_REDIRECT' ? [screen.path] : []),
+    capturedAt: null,
+  };
+}
+
 const views = (screen) =>
   ROLES.map((r) => ({
     roleId: r.roleId,
     access: screenAccess(screen, r),
-    isEstimated: false,
+    isEstimated: r.roleId === 3 && screen.path === ESTIMATED,
     unknownReason: screenAccess(screen, r) === 'UNKNOWN' ? '시간 초과로 화면 사진을 찍지 못했습니다.' : null,
     allowedEndpoints: allowed(r, endpoints.filter((e) => screen.endpointIds.includes(e.endpointId))),
-    allRequestsFailed: false,
+    allRequestsFailed: r.roleId === 3 && screen.path === ALL_FAILED,
     hasCapture: hasCapture(screen, r.roleId, screenAccess(screen, r)),
   }));
 
@@ -93,7 +109,7 @@ const screenDetail = (s) => ({
   screenId: s.screenId,
   routeTemplate: s.path,
   name: labels.get(s.path) ?? null,
-  views: views(s).map((v) => ({ ...v, rawUrl: null, redirectTo: null, blockedUrls: [], capturedAt: null })),
+  views: views(s).map((v) => ({ ...v, ...entry(s, v) })),
   endpoints: s.endpointIds
     .map((id) => endpoints.find((e) => e.endpointId === id))
     .map(({ endpointId, isCommon = false, triggers }) => ({

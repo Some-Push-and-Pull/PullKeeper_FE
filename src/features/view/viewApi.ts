@@ -57,10 +57,19 @@ export interface ScreenEndpoint {
   triggers: TriggerKind[];
 }
 
+/** 화면 상세에만 있는 역할별 진입 결과 */
+export interface ScreenDetailView extends ScreenView {
+  /** 화면을 열었을 때 넘어간 주소. 넘어가지 않았으면 null */
+  redirectTo: string | null;
+  /** 같은 화면에서 막힌 주소. 다른 값으로는 열릴 수 있음 */
+  blockedUrls: string[];
+}
+
 export interface ScreenDetail {
   screenId: number;
   routeTemplate: string;
   name: string | null;
+  views: ScreenDetailView[];
   endpoints: ScreenEndpoint[];
 }
 
