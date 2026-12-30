@@ -28,9 +28,5 @@ export function AccessTag({ access }: { access?: EndpointAccess }) {
   const state = callState(access);
   if (state === 'open') return null;
   if (state === 'denied') return <DeniedTag />;
-  return (
-    <span className="rounded-md bg-warning-soft px-2 py-0.5 text-xs font-medium whitespace-nowrap text-warning inset-ring inset-ring-warning-line">
-      {unknownText(access)}
-    </span>
-  );
+  return <Tag tone="warning">{unknownText(access)}</Tag>;
 }
