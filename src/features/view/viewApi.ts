@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '../../api/client';
+import { api, send } from '../../api/client';
 
 /** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
 
@@ -9,13 +9,33 @@ export type UnknownReason = 'NOT_SENT' | 'BAD_VALUE' | 'NOT_FOUND' | 'SERVER_ERR
 export type RecordState = 'FULL' | 'REQUEST_ONLY' | 'ADDRESS_ONLY';
 export type TriggerKind = 'ENTRY' | 'CLICK' | 'SUBMIT' | 'LOGIN';
 
+export interface RoleSummary {
+  roleId: number;
+  displayName: string;
+  enteredScreens: number;
+  /** 로그인에 실패한 역할은 null */
+  allowedEndpoints: number | null;
+  loginFailed: boolean;
+}
+
+export interface RunSummary {
+  /** 처음 열 때 고를 역할. 직급이 가장 높은 역할 */
+  defaultRoleId: number;
+  screenTotal: number;
+  endpointTotal: number;
+  sources: CollectSource[];
+  /** 직급이 높은 순서. 비로그인은 맨 뒤 */
+  roles: RoleSummary[];
+}
+
 export type ScreenAccess = 'ENTERED' | 'DENIED' | 'LOGIN_REDIRECT' | 'UNKNOWN';
 
 export interface ScreenView {
   roleId: number;
   access: ScreenAccess;
   isEstimated: boolean;
-  unknownReason: UnknownReason | null;
+  /** 판정하지 못한 이유. 화면에 그대로 보여 줄 글자 */
+  unknownReason: string | null;
   allowedEndpoints: number;
   allRequestsFailed: boolean;
   hasCapture: boolean;
@@ -118,11 +138,38 @@ export interface EndpointDetail {
 // 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
 const FIXED = { staleTime: Infinity };
 
+/** 역할 버튼과 상단 요약 (4.2.1) */
+export const useSummary = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'summary'],
+    queryFn: () => api.get<RunSummary>(`/crawl-runs/${runId}/summary`),
+    ...FIXED,
+  });
+
 /** 이름 붙이기(4.1.5)로 바뀔 수 있어 다시 받을 수 있게 둠 */
 export const useScreens = (runId: number) =>
   useQuery({
     queryKey: ['crawl-runs', runId, 'screens'],
     queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
+  });
+
+/** 화면 하나가 부르는 API (4.3.1). 메서드, 주소, 권한은 useEndpoints에서 번호로 찾음 */
+export const useScreenDetail = (screenId: number) =>
+  useQuery({
+    queryKey: ['screens', screenId],
+    queryFn: () => api.get<ScreenDetail>(`/screens/${screenId}`),
+    ...FIXED,
+  });
+
+/** 지도용 작은 화면 사진 (4.1.4). 역할마다 따로 기억해 다시 고를 때 또 받지 않음 */
+export const useCapture = (screenId: number, roleId: number, enabled: boolean) =>
+  useQuery({
+    // 토큰이 있어야 받을 수 있어 img의 주소로 바로 쓰지 않고 파일로 받음
+    queryKey: ['captures', screenId, roleId],
+    queryFn: async () => (await send('GET', `/screens/${screenId}/captures/${roleId}?size=thumb`)).blob(),
+    enabled,
+    gcTime: Infinity,
+    ...FIXED,
   });
 
 export const useEndpoints = (runId: number) =>

@@ -43,6 +43,23 @@ export const useSignup = () =>
     mutationFn: (body: { loginId: string; email: string; password: string }) => api.post<null>('/auth/signup', body),
   });
 
+/** 아이디를 메일로 받기(AUTH-006). 가입하지 않은 이메일이어도 성공으로 답함 */
+export const useFindId = () =>
+  useMutation({ mutationFn: (body: { email: string }) => api.post<null>('/auth/find-id', body) });
+
+/** 비밀번호 재설정 링크 받기(AUTH-007). 아이디와 이메일이 맞지 않아도 성공으로 답함 */
+export const useSendResetLink = () =>
+  useMutation({ mutationFn: (body: { loginId: string; email: string }) => api.post<null>('/auth/password-reset', body) });
+
+/** 새 비밀번호 정하기(AUTH-008). 서버가 모든 로그인을 끊으므로 이 브라우저도 로그아웃 상태로 바꿈 */
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { token: string; newPassword: string }) => api.post<null>('/auth/password-reset/confirm', body),
+    onSuccess: () => clearSession(queryClient),
+  });
+}
+
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({

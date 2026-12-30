@@ -1,3 +1,4 @@
+import { captureImage, hasCapture } from './captures.js';
 import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
@@ -41,10 +42,10 @@ const views = (screen) =>
     roleId: r.roleId,
     access: screenAccess(screen, r),
     isEstimated: false,
-    unknownReason: null,
+    unknownReason: screenAccess(screen, r) === 'UNKNOWN' ? '시간 초과로 화면 사진을 찍지 못했습니다.' : null,
     allowedEndpoints: allowed(r, endpoints.filter((e) => screen.endpointIds.includes(e.endpointId))),
     allRequestsFailed: false,
-    hasCapture: false,
+    hasCapture: hasCapture(screen, r.roleId, screenAccess(screen, r)),
   }));
 
 const screenList = () => ({
@@ -56,6 +57,21 @@ const screenList = () => ({
     sortKey: sortKey(s.path),
     endpointTotal: s.endpointIds.length,
     views: views(s),
+  })),
+});
+
+/** 상단 요약과 역할별 호출 가능 API 수 (VIEW-001) */
+const summary = () => ({
+  defaultRoleId: ROLES[0].roleId,
+  screenTotal: screens.length,
+  endpointTotal: endpoints.length,
+  sources: [...new Set(endpoints.flatMap((e) => e.sources))],
+  roles: ROLES.map((r) => ({
+    roleId: r.roleId,
+    displayName: r.displayName,
+    enteredScreens: screens.filter((s) => screenAccess(s, r) === 'ENTERED').length,
+    allowedEndpoints: allowed(r),
+    loginFailed: false,
   })),
 });
 
@@ -99,6 +115,7 @@ function route(method, url, body) {
   const saving = method === 'POST' && pathname === '/projects';
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회와 프로젝트 생성만 됩니다.' } };
+  if (pathname === `/crawl-runs/${RUN_ID}/summary`) return summary();
   if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
   if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();
 
@@ -106,6 +123,14 @@ function route(method, url, body) {
   if (id) {
     const screen = screens.find((s) => s.screenId === Number(id));
     return screen ? screenDetail(screen) : notFound('SCREEN_NOT_FOUND');
+  }
+
+  const [, screenId, captureRoleId] = /^\/screens\/(\d+)\/captures\/(\d+)$/.exec(pathname) ?? [];
+  if (screenId) {
+    const screen = screens.find((s) => s.screenId === Number(screenId));
+    const role = ROLES.find((r) => r.roleId === Number(captureRoleId));
+    if (!screen || !role || !hasCapture(screen, role.roleId, screenAccess(screen, role))) return notFound('CAPTURE_NOT_FOUND');
+    return { image: captureImage(screen, role, screenAccess(screen, role)) };
   }
 
   const [, endpointId] = /^\/endpoints\/(\d+)$/.exec(pathname) ?? [];
@@ -128,6 +153,11 @@ export function mockServer() {
         const isAuth = req.url.startsWith('/auth/');
         const body = await json(req).catch(() => ({}));
         const result = isAuth ? authRoute(req.url, body) : route(req.method, req.url, body);
+        if (result?.image) {
+          res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+          res.end(result.image.trim());
+          return;
+        }
         res.statusCode = result?.error ? result.status : 200;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(JSON.stringify(result?.error ? { error: result.error } : { data: result }));
