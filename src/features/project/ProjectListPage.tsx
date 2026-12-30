@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Status, type Tone } from '../../components/Badge';
+import { Status } from '../../components/Badge';
 import { buttonClass, iconButtonClass } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Empty, Failed, Loading, Saved } from '../../components/States';
 import { Table } from '../../components/Table';
-import { projectHome, RUN_LABEL, useProjects, type RunStatus } from './projectApi';
-
-const RUN_TONE: Record<RunStatus, Tone> = { QUEUED: 'warning', RUNNING: 'info', DONE: 'success', FAILED: 'danger', CANCELED: 'muted' };
+import { projectHome, useProjects } from './projectApi';
+import { RunBadge } from './RunBadge';
 
 const HEAD = [
   { label: '프로젝트 이름', width: '27%' },
@@ -53,7 +52,7 @@ export function ProjectListPage() {
               </th>
               <td className="font-mono text-note break-all">{p.targetBaseUrl}</td>
               <td>
-                {p.latestRun ? <Status tone={RUN_TONE[p.latestRun.status]}>{RUN_LABEL[p.latestRun.status]}</Status> : <Status hollow>실행 전</Status>}
+                {p.latestRun ? <RunBadge status={p.latestRun.status} /> : <Status hollow>실행 전</Status>}
               </td>
               {/* 서버 시각은 2026-12-28T10:00:00 모양이라 분까지만 잘라 씀 */}
               <td>{p.latestRun?.createdAt.slice(0, 16).replace('T', ' ')}</td>

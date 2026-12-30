@@ -11,21 +11,23 @@ const DENSE = '[&>*>tr>*]:px-3 [&>tbody>tr>*]:py-[7px] [&>thead>tr>*]:py-[9px]';
 /**
  * 공통 표. children에는 tr만 넣음. 줄의 이름 칸은 <th scope="row">.
  * 고른 줄은 <tr aria-selected>, 묶음 줄은 <tr data-group>, 펼친 자리는 <tr data-detail>. label이 화면에 필요 없으면 hidden을 줌.
- * dense는 상자 없이 줄을 좁힌 모양. 흰 바탕에 줄이 많은 API 표에 씀
+ * inset은 카드 안에 넣을 때 바깥 선을 뺀 모양. dense는 상자 없이 줄을 좁힌 모양. 흰 바탕에 줄이 많은 API 표에 씀
  */
 export function Table({
   head,
   minWidth = 720,
   dense = false,
+  inset = false,
   children,
 }: {
   head: { label: string; width?: string; hidden?: boolean }[];
   minWidth?: number;
   dense?: boolean;
+  inset?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={`overflow-x-auto border-line bg-surface ${dense ? 'border-y' : 'rounded-lg border'}`}>
+    <div className={`overflow-x-auto border-line bg-surface ${dense ? 'border-y' : inset ? '' : 'rounded-lg border'}`}>
       <table className={`w-full text-left ${CELLS} ${dense ? DENSE : NORMAL}`} style={{ minWidth }}>
         <thead>
           <tr>
