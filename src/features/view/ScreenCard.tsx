@@ -65,7 +65,7 @@ export function MissingCard({ routeTemplate }: { routeTemplate: string }) {
       <span className={TEXT}>
         <span title={routeTemplate} className={`${PATH} line-clamp-2`}>{routeTemplate}</span>
       </span>
-      <span><EnterTag state="check" /></span>
+      <span className="flex min-h-[18px] w-full items-center justify-end text-xs"><EnterTag state="check" /></span>
     </div>
   );
 }
