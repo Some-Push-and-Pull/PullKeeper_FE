@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { Endpoint, EndpointAccess, RoleSummary, RunSummary } from './viewApi';
-import { accessOf, callableText, callState, deniedText, summaryText, unknownText } from './viewText';
+import type { Endpoint, EndpointAccess, RoleSummary, RunSummary, ScreenEndpoint } from './viewApi';
+import { accessOf, callableText, callerText, callState, deniedText, summaryText, unknownText } from './viewText';
 
 const access = (result: string, unknownReason: string | null = null) =>
   ({ roleId: 3, result, unknownReason, suspicion: 'NONE' }) as EndpointAccess;
@@ -52,4 +52,10 @@ test('모든 역할의 화면 수가 0이면 아직 모르는 값이라 전체 �
 
 test('로그인에 실패한 역할은 숫자 대신 확인 필요', () => {
   expect(text(role({ loginFailed: true, allowedEndpoints: null, enteredScreens: 0 }))).toBe('화면 확인 필요, API 확인 필요, 출처 화면, 탐침');
+});
+
+test('부르는 곳은 언제 부르는지만 쉼표로 이음', () => {
+  const at = (...triggers: ScreenEndpoint['triggers']) => callerText({ endpointId: 1, isCommon: false, triggers });
+  expect(at('CLICK')).toBe('버튼을 눌렀을 때');
+  expect(at('ENTRY', 'SUBMIT', 'LOGIN')).toBe('화면이 열릴 때, 입력한 값을 보낼 때, 로그인할 때');
 });

@@ -55,8 +55,6 @@ export interface ScreenEndpoint {
   endpointId: number;
   isCommon: boolean;
   triggers: TriggerKind[];
-  elementTexts: string[];
-  elementKinds: (string | null)[];
 }
 
 export interface ScreenDetail {

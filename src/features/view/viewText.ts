@@ -1,5 +1,5 @@
 import type {
-  BlockReason, CollectSource, Endpoint, EndpointAccess, ParamLocation, RoleSummary, RunSummary, ScreenEndpoint, ScreenSummary, UnknownReason,
+  BlockReason, CollectSource, Endpoint, EndpointAccess, ParamLocation, RoleSummary, RunSummary, ScreenEndpoint, ScreenSummary, TriggerKind, UnknownReason,
 } from './viewApi';
 
 /** 서버가 준 값을 화면의 글자로 바꾸는 곳. 판정은 하지 않음 (4.4) */
@@ -12,13 +12,11 @@ const SOURCE_LABEL: Record<CollectSource, string> = {
   KATANA: 'katana',
 };
 
-const ELEMENT_LABEL: Record<string, string> = {
-  BUTTON: '버튼',
-  LINK: '링크',
-  TAB: '탭',
-  MENU: '메뉴',
-  INPUT: '입력칸',
-  SELECT: '선택칸',
+const TRIGGER_LABEL: Record<TriggerKind, string> = {
+  ENTRY: '화면이 열릴 때',
+  CLICK: '버튼을 눌렀을 때',
+  SUBMIT: '입력한 값을 보낼 때',
+  LOGIN: '로그인할 때',
 };
 
 /** 수집 출처 (4.4.6) */
@@ -33,18 +31,8 @@ export function captureState({ views }: ScreenSummary, roleId: number): CaptureS
   return views.some((v) => v.hasCapture) ? 'missed' : 'check';
 }
 
-/** 표의 "부르는 곳". 요소 이름을 모르면 "버튼을 눌렀을 때" */
-export function callerText({ triggers, elementTexts, elementKinds }: ScreenEndpoint): string {
-  return triggers
-    .flatMap((trigger) => {
-      if (trigger === 'ENTRY') return '화면이 열릴 때';
-      if (trigger === 'SUBMIT') return '입력한 값을 보낼 때';
-      if (trigger === 'LOGIN') return '로그인할 때';
-      if (!elementTexts.length) return '버튼을 눌렀을 때';
-      return elementTexts.map((text, i) => [text, ELEMENT_LABEL[elementKinds[i] ?? '']].filter(Boolean).join(' '));
-    })
-    .join(', ');
-}
+/** 표의 "부르는 곳". 어떤 요소가 부르는지는 표시하지 않고 언제 부르는지만 표시 (4.4.1) */
+export const callerText = ({ triggers }: ScreenEndpoint): string => triggers.map((t) => TRIGGER_LABEL[t] ?? t).join(', ');
 
 /** 표의 "보내는 값". 세 개가 넘으면 줄임 */
 export function paramText(names: string[]): string {

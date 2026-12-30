@@ -48,8 +48,7 @@ export function ScreenApis({ runId, screen, roleId }: { runId: number; screen: S
       key={endpoint.endpointId}
       endpoint={endpoint}
       roleId={roleId}
-      // 요소 이름은 빼고 언제 부르는지만 표시 (4.4.1)
-      when={callerText({ ...call, elementTexts: [] })}
+      when={callerText(call)}
       callers={endpoint.screenIds.map((id) => ({
         route: screens.data?.find((s) => s.screenId === id)?.routeTemplate ?? `화면 ${id}`,
         text: '',

@@ -96,12 +96,13 @@ const screenDetail = (s) => ({
   views: views(s).map((v) => ({ ...v, rawUrl: null, redirectTo: null, blockedUrls: [], capturedAt: null })),
   endpoints: s.endpointIds
     .map((id) => endpoints.find((e) => e.endpointId === id))
-    .map(({ endpointId, isCommon = false, triggers, elementTexts, elementKinds }) => ({
+    .map(({ endpointId, isCommon = false, triggers }) => ({
       endpointId,
       isCommon,
       triggers,
-      elementTexts,
-      elementKinds,
+      // 서버도 요소 이름은 빈 배열로 줌
+      elementTexts: [],
+      elementKinds: [],
     })),
 });
 
