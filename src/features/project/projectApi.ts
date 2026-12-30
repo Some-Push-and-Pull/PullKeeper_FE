@@ -47,6 +47,8 @@ export interface Role {
   roleId: number;
   displayName: string;
   isAnonymous: boolean;
+  /** 비로그인은 빈 배열. 비밀번호는 오지 않음 */
+  accounts: { accountId: number; alias: string; loginId: string; isDisposable: boolean }[];
 }
 
 /** 직급 순서로 오고 비로그인이 마지막 (PROJ-007) */
