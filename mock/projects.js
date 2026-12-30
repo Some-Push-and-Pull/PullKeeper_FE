@@ -14,6 +14,7 @@ const projects = [
     latestRun: { crawlRunId: RUN_ID, status: 'DONE', createdAt: '2026-12-28T10:00:00' },
     createdAt: '2026-12-27T09:30:00',
     updatedAt: '2026-12-27T09:30:00',
+    roles: ['관리자', '팀장', '사원'],
   },
 ];
 
@@ -60,20 +61,24 @@ function create(owner, body) {
     latestRun: null,
     createdAt: now,
     updatedAt: now,
+    roles: body.roles.map((role) => role.displayName.trim()),
   };
   projects.unshift(project);
   return { projectId: project.projectId };
 }
+
+/** 내가 만든 프로젝트 하나. 없으면 undefined */
+export const findProject = (me, id) => projects.find((p) => p.owner === me && p.projectId === id);
 
 /** /projects 주소의 응답. 내가 만든 프로젝트만 보임 */
 export function projectRoute(method, pathname, body, me) {
   const mine = projects.filter((p) => p.owner === me);
   if (pathname === '/projects') {
     if (method === 'POST') return create(me, body);
-    return { projects: mine.map(({ owner, excludedPaths, defaultRunMode, updatedAt, ...item }) => item) };
+    return { projects: mine.map(({ owner, excludedPaths, defaultRunMode, updatedAt, roles, ...item }) => item) };
   }
   const project = mine.find((p) => pathname === `/projects/${p.projectId}`);
   if (!project) return fail(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
-  const { owner, latestRun, ...detail } = project;
+  const { owner, latestRun, roles, ...detail } = project;
   return detail;
 }

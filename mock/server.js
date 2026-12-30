@@ -1,4 +1,5 @@
 import { captureImage, hasCapture } from './captures.js';
+import { crawlRoute } from './crawlRuns.js';
 import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
@@ -126,6 +127,9 @@ const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 �
 
 function route(method, url, body) {
   const { pathname } = new URL(url, 'http://mock');
+  if (method === 'POST' ? /^\/projects\/\d+\/crawl-runs$/.test(pathname) : method === 'GET' && /^\/projects\/\d+\/(crawl-runs|roles)$/.test(pathname)) {
+    return crawlRoute(method, pathname, body, currentMember());
+  }
   const saving = method === 'POST' && pathname === '/projects';
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
