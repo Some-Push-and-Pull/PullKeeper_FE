@@ -3,7 +3,7 @@ import { Button } from '../../components/Button';
 import { inputClass } from '../../components/Field';
 import { useRole } from './useRole';
 import { useViewParams } from './useViewParams';
-import { useSummary, type RunSummary } from './viewApi';
+import { useScreens, useSummary, type RunSummary } from './viewApi';
 import { roleCountText, summaryText } from './viewText';
 
 /** 상단 요약과 역할로 보기 (4.2.1). 역할은 여기서만 바꿈 */
@@ -35,10 +35,12 @@ function Roles({ runId, summary }: { runId: number; summary: RunSummary }) {
   const roleId = useRole(runId, summary.roles);
   const { box, list, isOver } = useOverflow();
   const picked = summary.roles.find((r) => r.roleId === roleId);
+  const { data: screens = [] } = useScreens(runId);
+  const text = picked && summaryText(summary, picked, screens.filter((s) => s.name).length);
 
   return (
     <>
-      {picked && <p className="max-w-[45%] shrink-0 truncate" title={summaryText(summary, picked)}>{summaryText(summary, picked)}</p>}
+      {text && <p className="max-w-[45%] shrink-0 truncate" title={text}>{text}</p>}
       <div ref={box} className="relative min-w-0 flex-1 overflow-hidden">
         {/* 목록으로 바뀐 뒤에도 너비를 재야 해서 지우지 않고 감춤 */}
         <div ref={list} className={`ml-auto flex w-max items-center gap-3 ${isOver ? 'invisible' : ''}`}>

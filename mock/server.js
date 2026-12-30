@@ -52,13 +52,27 @@ const screenList = () => ({
   screens: screens.map((s) => ({
     screenId: s.screenId,
     routeTemplate: s.path,
-    name: null,
+    name: labels.get(s.path) ?? null,
     segmentCount: s.segmentCount,
     sortKey: sortKey(s.path),
     endpointTotal: s.endpointIds.length,
     views: views(s),
   })),
 });
+
+/** 붙인 화면 이름. 가짜 서버를 끄면 지워짐 */
+const labels = new Map();
+
+/** 화면 이름 붙이기와 지우기 (VIEW-006) */
+function saveLabel({ routeTemplate, name }) {
+  const next = name?.trim();
+  if (next?.length > 40) return { status: 400, error: { code: 'VALIDATION_ERROR', message: 'name: 40자까지 쓸 수 있습니다.' } };
+  if (!next) labels.delete(routeTemplate);
+  else if ([...labels].some(([route, used]) => route !== routeTemplate && used === next)) {
+    return { status: 409, error: { code: 'SCREEN_LABEL_DUPLICATED', message: '이미 쓰고 있는 이름입니다.' } };
+  } else labels.set(routeTemplate, next);
+  return { routeTemplate, name: next || null };
+}
 
 /** 상단 요약과 역할별 호출 가능 API 수 (VIEW-001) */
 const summary = () => ({
@@ -78,7 +92,7 @@ const summary = () => ({
 const screenDetail = (s) => ({
   screenId: s.screenId,
   routeTemplate: s.path,
-  name: null,
+  name: labels.get(s.path) ?? null,
   views: views(s).map((v) => ({ ...v, rawUrl: null, redirectTo: null, blockedUrls: [], capturedAt: null })),
   endpoints: s.endpointIds
     .map((id) => endpoints.find((e) => e.endpointId === id))
@@ -114,7 +128,8 @@ function route(method, url, body) {
   const { pathname } = new URL(url, 'http://mock');
   const saving = method === 'POST' && pathname === '/projects';
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
-  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회와 프로젝트 생성만 됩니다.' } };
+  if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
+  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
   if (pathname === `/crawl-runs/${RUN_ID}/summary`) return summary();
   if (pathname === `/crawl-runs/${RUN_ID}/screens`) return screenList();
   if (pathname === `/crawl-runs/${RUN_ID}/endpoints`) return endpointList();

@@ -12,6 +12,12 @@ test('고른 역할의 수와 전체 수를 함께 표시', () => {
   expect(text(role({}))).toBe('화면 14 / 17, API 34 / 39, 출처 화면, 탐침');
 });
 
+test('이름을 붙인 화면이 있을 때만 그 수를 표시', () => {
+  const summary: RunSummary = { defaultRoleId: 7, screenTotal: 17, endpointTotal: 39, sources: ['BROWSER'], roles: [role({})] };
+  expect(summaryText(summary, role({}), 2)).toBe('화면 14 / 17, API 34 / 39, 출처 화면, 이름 지정 2개');
+  expect(summaryText(summary, role({}), 0)).not.toContain('이름 지정');
+});
+
 test('모든 역할의 화면 수가 0이면 아직 모르는 값이라 전체 수만 표시', () => {
   expect(text(role({ enteredScreens: 0 }))).toContain('화면 17,');
   expect(text(role({ enteredScreens: 0 }), role({ enteredScreens: 3 }))).toContain('화면 0 / 17,');

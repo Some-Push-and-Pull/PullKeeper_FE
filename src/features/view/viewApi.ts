@@ -1,4 +1,4 @@
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, send } from '../../api/client';
 
 /** API 시각화(4장)의 조회 API. 주소와 필드는 개발 명세서의 VIEW와 동일 */
@@ -152,6 +152,23 @@ export const useScreens = (runId: number) =>
     queryKey: ['crawl-runs', runId, 'screens'],
     queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
   });
+
+/** 화면 이름 붙이기 (4.1.5). 빈 이름을 보내면 지워짐 */
+export function useSaveLabel(projectId: string, runId: number) {
+  const queryClient = useQueryClient();
+  const queryKey = ['crawl-runs', runId, 'screens'];
+  return useMutation({
+    mutationFn: (body: { routeTemplate: string; name: string }) =>
+      api.put<{ routeTemplate: string; name: string | null }>(`/projects/${projectId}/screen-labels`, body),
+    onSuccess: async (saved) => {
+      // 저장하기 전에 보낸 조회가 늦게 와서 옛 이름으로 되돌리지 않게 함
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<ScreenSummary[]>(queryKey, (screens) =>
+        screens?.map((s) => (s.routeTemplate === saved.routeTemplate ? { ...s, name: saved.name } : s)),
+      );
+    },
+  });
+}
 
 /** 화면 하나가 부르는 API (4.3.1). 메서드, 주소, 권한은 useEndpoints에서 번호로 찾음 */
 export const useScreenDetail = (screenId: number) =>
