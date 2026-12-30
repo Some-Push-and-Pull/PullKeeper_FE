@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { Empty } from '../../components/States';
 import { useProject } from '../project/projectApi';
 import { ApiList } from './ApiList';
+import { ExportMenu } from './ExportMenu';
 import { MapView } from './MapView';
 import { RoleBar } from './RoleBar';
 import { useViewParams } from './useViewParams';
@@ -18,6 +19,8 @@ export function MapPage() {
   return (
     <>
       <ViewMenu />
+      {/* 다른 프로젝트로 옮기면 이전 실패 안내를 지움 */}
+      <ExportMenu key={runId} runId={runId} />
       <RoleBar runId={runId} />
       {view === 'list' ? <ApiList runId={runId} /> : <MapView runId={runId} />}
     </>

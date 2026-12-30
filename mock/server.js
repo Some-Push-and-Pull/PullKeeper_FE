@@ -139,6 +139,16 @@ const endpointList = () => ({
   })),
 });
 
+/** Postman 파일 (VIEW-012). 폴더와 예시 응답 없이 모든 API의 메서드와 주소만 넣음 */
+const postmanFile = () => ({
+  name: 'PushMe 진단_Postman_20261228_1000.json',
+  content: JSON.stringify({
+    info: { name: 'PushMe 진단', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
+    item: endpoints.map((e) => ({ name: `${e.method} ${e.path}`, request: { method: e.method, url: `{{baseUrl}}${e.path.replace(/\{(\w+)\}/g, ':$1')}` } })),
+    variable: [{ key: 'baseUrl', value: `https://${HOST}` }],
+  }),
+});
+
 const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 없습니다.' } });
 
 function route(method, url, body) {
@@ -150,6 +160,7 @@ function route(method, url, body) {
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
+  if (/^\/crawl-runs\/\d+\/exports\/postman$/.test(pathname)) return { file: postmanFile() };
   // 화면 지도의 데이터는 하나라 어느 실행이든 같은 내용으로 답함
   const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|endpoints))?$/.exec(pathname) ?? [];
   if (runId) return part ? { summary, screens: screenList, endpoints: endpointList }[part]() : crawlRunRoute(Number(runId), currentMember());
@@ -191,6 +202,12 @@ export function mockServer() {
         if (result?.image) {
           res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
           res.end(result.image.trim());
+          return;
+        }
+        if (result?.file) {
+          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(result.file.name)}`);
+          res.end(result.file.content);
           return;
         }
         res.statusCode = result?.error ? result.status : 200;
