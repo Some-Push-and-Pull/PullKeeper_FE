@@ -27,7 +27,7 @@ const runs = new Map([
   [
     1,
     [
-      run(12, 'DONE', '2026-12-28T10:00:00', '2026-12-28T10:20:55', { screenTotal: 14, endpointTotal: 36, blockedHosts: BLOCKED_HOSTS }),
+      run(12, 'DONE', '2026-12-28T10:00:00', '2026-12-28T10:20:55', { screenTotal: 14, endpointTotal: 37, blockedHosts: BLOCKED_HOSTS }),
       run(11, 'FAILED', '2026-12-28T09:10:00', '2026-12-28T09:13:02', { mode: 'SAFE', errorMessage: '수집 엔진이 중간에 멈췄습니다.' }),
       run(10, 'DONE', '2026-12-27T21:10:00', '2026-12-27T21:31:12', { screenTotal: 14, endpointTotal: 35 }),
     ],
@@ -70,7 +70,7 @@ function advance(project, item) {
   if (failed) {
     Object.assign(item, { status: 'FAILED', errorMessage: '엔진이 오류로 끝났습니다. 결과 폴더의 engine.log를 확인하세요.', finishedAt: koreanTime(Date.now()) });
   } else if (step >= phases.length) {
-    Object.assign(item, { status: 'DONE', finishedAt: koreanTime(Date.now()), screenTotal: 14, endpointTotal: 36 });
+    Object.assign(item, { status: 'DONE', finishedAt: koreanTime(Date.now()), screenTotal: 14, endpointTotal: 37 });
     project.currentCrawlRunId = item.crawlRunId;
   }
 }
@@ -108,8 +108,19 @@ export function crawlRoute(method, pathname, body, me) {
   const project = findProject(me, Number(id));
   if (!project) return fail(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
   if (name === 'roles') {
-    const roles = [...project.roles, '비로그인'].map((displayName, i) => ({ roleId: i + 1, displayName }));
-    return { roles: roles.map((r, i) => ({ ...r, rankLevel: i < project.roles.length ? i + 1 : null, isAnonymous: i === project.roles.length, accounts: [] })) };
+    const roles = [...project.roles, { displayName: '비로그인', accounts: [] }];
+    return {
+      roles: roles.map(({ displayName, accounts }, i) => {
+        const isAnonymous = i === project.roles.length;
+        return {
+          roleId: i + 1,
+          rankLevel: isAnonymous ? null : i + 1,
+          displayName,
+          isAnonymous,
+          accounts: accounts.map((account, a) => ({ accountId: (i + 1) * 10 + a, ...account, groupName: null })),
+        };
+      }),
+    };
   }
   return method === 'POST' ? start(project, body) : { runs: runsOf(project).map(({ requestedAt, progress, blockedHosts, ...item }) => item) };
 }

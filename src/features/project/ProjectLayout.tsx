@@ -6,6 +6,7 @@ import { Icon } from '../../components/Icon';
 import { Failed, Loading } from '../../components/States';
 import { Breadcrumb } from '../../layout/Breadcrumb';
 import { useProject } from './projectApi';
+import { StartLink } from './StartLink';
 
 const SOON = ['수동 진단', '자동 진단', '증적 관리', '보고서 생성'];
 
@@ -30,7 +31,7 @@ export function ProjectLayout() {
     <>
       <Breadcrumb current={name} />
       <header className="border-b border-line bg-surface">
-        <div className="flex items-center gap-3 px-6 pt-3.5 pb-2">
+        <div className={`flex items-center gap-3 px-6 pt-3.5 ${onDashboard ? 'pb-3.5' : 'pb-2'}`}>
           <h1 className="min-w-0 truncate text-xl font-semibold" title={name}>
             <Link to={`/projects/${projectId}`}>{name}</Link>
           </h1>
@@ -44,7 +45,9 @@ export function ProjectLayout() {
             <Icon name="gear" />
           </Link>
           <span className="min-w-0 truncate font-mono text-note text-muted" title={targetBaseUrl}>{targetBaseUrl}</span>
-          {!onDashboard && (
+          {onDashboard ? (
+            <StartLink project={project.data} className="ml-auto" />
+          ) : (
             <Link to={`/projects/${projectId}`} className={`${buttonClass('secondary')} ml-auto`}>프로젝트 대시보드</Link>
           )}
         </div>

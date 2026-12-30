@@ -14,7 +14,17 @@ const projects = [
     latestRun: { crawlRunId: RUN_ID, status: 'DONE', createdAt: '2026-12-28T10:00:00' },
     createdAt: '2026-12-27T09:30:00',
     updatedAt: '2026-12-27T09:30:00',
-    roles: ['관리자', '팀장', '사원'],
+    roles: [
+      { displayName: '관리자', accounts: [{ alias: 'admin', loginId: 'admin@pushme.md', isDisposable: false }] },
+      { displayName: '팀장', accounts: [{ alias: 'lead1', loginId: 'lead@pushme.md', isDisposable: false }] },
+      {
+        displayName: '사원',
+        accounts: [
+          { alias: 'staff1', loginId: 'staff1@pushme.md', isDisposable: false },
+          { alias: 'staff2', loginId: 'staff2@pushme.md', isDisposable: true },
+        ],
+      },
+    ],
   },
 ];
 
@@ -61,7 +71,11 @@ function create(owner, body) {
     latestRun: null,
     createdAt: now,
     updatedAt: now,
-    roles: body.roles.map((role) => role.displayName.trim()),
+    // 서버처럼 비밀번호는 응답에 나오지 않게 뺌
+    roles: body.roles.map((role) => ({
+      displayName: role.displayName.trim(),
+      accounts: role.accounts.map(({ password, ...account }) => account),
+    })),
   };
   projects.unshift(project);
   return { projectId: project.projectId };
