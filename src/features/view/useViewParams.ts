@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 /** 상세를 닫은 상태. 주소에 남겨 새로 고침해도 닫혀 있게 함 */
 export const CLOSED = 'none';
 
-/** API 시각화에서 고른 값(보기, 화면, 역할)을 주소에 저장. 새로 고침해도 유지 */
+/** API 시각화에서 고른 값(보기, 화면, 역할, 권한 표)을 주소에 저장. 새로 고침해도 유지 */
 export function useViewParams() {
   const [params, setParams] = useSearchParams();
 
@@ -16,6 +16,8 @@ export function useViewParams() {
 
   return {
     view: params.get('view') === 'list' ? ('list' as const) : ('map' as const),
+    /** 전체 API 목록에서 권한 표를 골랐는지 */
+    isTable: params.get('list') === 'access',
     /** 지도에서 고른 화면. 고른 적이 없으면 null, 상세를 닫았으면 CLOSED */
     screen: params.get('screen'),
     /** "역할로 보기"에서 고른 역할 번호. 고른 적이 없으면 null. 화면에 쓸 때는 useRole 사용 */
