@@ -8,7 +8,7 @@ import { PHASES, runTime } from './runText';
 
 /** 가장 최근 실행의 진행 상황 (2.4.3). run은 실행 기록의 맨 위 줄 */
 export function RunProgress({ projectId, run, isCurrent, onRestart }: { projectId: number; run: CrawlRun; isCurrent: boolean; onRestart: () => void }) {
-  const detail = useCrawlRun(run);
+  const detail = useCrawlRun(run, isCurrent);
   // 자세한 내용을 받기 전에는 실행 기록에 있는 값으로 먼저 그림
   const { status, errorMessage } = detail.data ?? run;
   const progress = detail.data?.progress;

@@ -43,23 +43,25 @@ export const useCrawlRuns = (projectId: number) =>
     queryFn: () => api.get<{ runs: CrawlRun[] }>(`/projects/${projectId}/crawl-runs`).then((d) => d.runs),
   });
 
-/** 실행 하나의 상태와 진행 상황 (CRAWL-003). 끝날 때까지 3초마다 다시 부름. run은 실행 기록에서 고른 줄 */
-export function useCrawlRun(run: CrawlRun) {
+/** 실행 하나의 상태와 진행 상황 (CRAWL-003). 끝날 때까지 3초마다 다시 부름. run은 실행 기록에서 고른 줄, isCurrent는 프로젝트의 마지막 성공 실행인지 */
+export function useCrawlRun(run: CrawlRun, isCurrent: boolean) {
   const queryClient = useQueryClient();
+  // 실행 기록이나 프로젝트가 아직 옛 내용인지. 완료된 최근 실행은 늘 마지막 성공 실행임
+  const isBehind = (status: RunStatus) => status !== run.status || (status === 'DONE' && !isCurrent);
   const detail = useQuery({
     queryKey: ['crawl-runs', run.crawlRunId],
     queryFn: () => api.get<CrawlRunDetail>(`/crawl-runs/${run.crawlRunId}`),
     refetchInterval: (query) => {
       const status = query.state.data?.status ?? run.status;
-      // 실행 기록이 아직 옛 상태면 맞을 때까지 계속 부름
-      return (isActive(status) || status !== run.status) && 3000;
+      // 다시 부르다 실패했을 수 있으므로 옛 내용이면 맞을 때까지 계속 부름
+      return (isActive(status) || isBehind(status)) && 3000;
     },
   });
-  const status = detail.data?.status;
+  const behind = !!detail.data && isBehind(detail.data.status);
   // 상태가 바뀌면 실행 기록, 시작 버튼, API 시각화 탭, 프로젝트 목록도 함께 바뀌게 다시 부름
   useEffect(() => {
-    if (status && status !== run.status) queryClient.invalidateQueries({ queryKey: ['projects'] });
-  }, [queryClient, status, run.status, detail.dataUpdatedAt]);
+    if (behind) queryClient.invalidateQueries({ queryKey: ['projects'] });
+  }, [queryClient, behind, detail.dataUpdatedAt]);
   return detail;
 }
 
