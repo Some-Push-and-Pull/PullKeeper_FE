@@ -43,6 +43,19 @@ export const useProjects = () =>
 export const useProject = (projectId: string) =>
   useQuery({ queryKey: ['projects', projectId], queryFn: () => api.get<Project>(`/projects/${projectId}`) });
 
+export interface Role {
+  roleId: number;
+  displayName: string;
+  isAnonymous: boolean;
+}
+
+/** 직급 순서로 오고 비로그인이 마지막 (PROJ-007) */
+export const useRoles = (projectId: string) =>
+  useQuery({
+    queryKey: ['projects', projectId, 'roles'],
+    queryFn: () => api.get<{ roles: Role[] }>(`/projects/${projectId}/roles`).then((d) => d.roles),
+  });
+
 export function useCreateProject() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -54,10 +67,4 @@ export function useCreateProject() {
 /** 실행한 적이 없으면 구조 파악 탭, 있으면 대시보드로 간다 (2.1.2) */
 export const projectHome = (p: ProjectSummary) => `/projects/${p.projectId}${p.latestRun ? '' : '/crawl'}`;
 
-export const RUN_LABEL: Record<RunStatus, string> = {
-  QUEUED: '대기',
-  RUNNING: '진행 중',
-  DONE: '완료',
-  FAILED: '실패',
-  CANCELED: '취소됨',
-};
+export const MODE_LABEL: Record<RunMode, string> = { SAFE: '안전 모드', FULL: '전체 실행 모드' };
