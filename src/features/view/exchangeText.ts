@@ -15,7 +15,24 @@ function decode(text: string): string {
   }
 }
 
-function valueOf(x: Exchange, { location, name }: EndpointParam, pathTemplate: string): string | undefined {
+/** 표의 한 줄이 될 파라미터. at은 경로 변수가 주소의 몇 번째 조각인지 */
+interface Slot {
+  param: EndpointParam;
+  at?: number;
+}
+
+/** 서버는 이름이 같은 경로 변수를 하나로 합쳐 주므로, 주소 틀의 변수마다 한 줄씩 나눔. 예: /documents/{id}/versions/{id} */
+function slotsOf(params: EndpointParam[], pathTemplate: string): Slot[] {
+  const paths = params.filter((p) => p.location === 'PATH');
+  const found = pathTemplate.split('/').flatMap((part, at): Slot[] => {
+    const param = paths.find((p) => part === `{${p.name}}`);
+    return param ? [{ param, at }] : [];
+  });
+  const missing = paths.filter((p) => !found.some((s) => s.param === p));
+  return [...found, ...[...missing, ...params.filter((p) => p.location !== 'PATH')].map((param) => ({ param }))];
+}
+
+function valueOf(x: Exchange, { param: { location, name }, at }: Slot): string | undefined {
   if (location === 'HEADER') return header(x, name);
   if (location === 'COOKIE') {
     const pair = header(x, 'Cookie')?.split(/;\s*/).find((c) => c.startsWith(`${name}=`));
@@ -25,8 +42,7 @@ function valueOf(x: Exchange, { location, name }: EndpointParam, pathTemplate: s
 
   const url = new URL(x.url);
   if (location === 'QUERY') return url.searchParams.has(name) ? url.searchParams.getAll(name).join(', ') : undefined;
-  const at = pathTemplate.split('/').indexOf(`{${name}}`);
-  const part = at < 0 ? undefined : url.pathname.split('/')[at];
+  const part = at === undefined ? undefined : url.pathname.split('/')[at];
   return part === undefined ? undefined : decode(part);
 }
 
@@ -53,11 +69,15 @@ export function paramRows({ params, exchanges, pathTemplate }: EndpointDetail, i
     .filter((name) => picked && header(picked, name) !== undefined && !isListed(name))
     .map((name): EndpointParam => ({ location: 'HEADER', name, valueType: 'string', isRequired: null, exampleValue: null }));
 
-  return [...listed, ...login].map((p) => {
-    const values = exchanges.map((x) => valueOf(x, p, pathTemplate));
-    const value = picked ? values[index] : (p.exampleValue ?? undefined);
+  const slots = slotsOf([...listed, ...login], pathTemplate);
+  return slots.map((slot, row) => {
+    const p = slot.param;
+    const values = exchanges.map((x) => valueOf(x, slot));
+    // 예시 값은 이름마다 하나뿐이라 이름이 같은 변수의 첫 줄에만 표시
+    const example = slots.findIndex((s) => s.param === p) === row ? (p.exampleValue ?? undefined) : undefined;
+    const value = picked ? values[index] : example;
     return {
-      key: `${p.location} ${p.name}`,
+      key: `${p.location} ${p.name} ${slot.at ?? ''}`,
       name: p.name,
       type: typeText(p.valueType),
       location: LOCATION_LABEL[p.location],
@@ -127,6 +147,9 @@ const BODY_TYPE: Record<string, string> = {
   TEXT: 'text/plain',
   BINARY: 'application/octet-stream',
 };
+
+/** 글자로 된 응답 형식인지. 본문이 없을 때 파일 응답과 저장된 본문이 지워진 응답을 구분 (4.4.4) */
+export const isTextType = (type: string | null): boolean => /^text\/|[/+]json$/i.test(type?.split(';')[0].trim() ?? '');
 
 /** 요청 본문과 형식. 본문을 보내지 않는 API면 null */
 export function requestBody(x: Exchange): { type: string; text: string } | null {

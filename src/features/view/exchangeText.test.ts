@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { hasMoreRequests, paramRows, prettyJson, requestBody } from './exchangeText';
+import { hasMoreRequests, isTextType, paramRows, prettyJson, requestBody } from './exchangeText';
 import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
 
 const exchange = (values: Partial<Exchange>) =>
@@ -17,6 +17,30 @@ test('고른 요청의 주소, 헤더, 쿠키에서 값을 뽑음', () => {
   });
   const params = [param('PATH', 'id'), param('QUERY', 'keyword'), param('QUERY', 'tag'), param('QUERY', 'page'), param('HEADER', 'X-Team'), param('COOKIE', 'sid')];
   expect(paramRows(detail(params, [x]), 0).map((p) => p.value)).toEqual(['문서', '', 'a, b', undefined, '3', 'a=b', 'sid=a=b; theme=dark']);
+});
+
+test('이름이 같은 경로 변수는 주소 틀의 순서대로 한 줄씩 나눔', () => {
+  const pathTemplate = '/api/documents/{id}/files/{uuid}/versions/{id}';
+  const params = [param('PATH', 'id', '42'), param('PATH', 'uuid', 'a-1'), param('QUERY', 'page')];
+  const xs = ['42/files/a-1/versions/3', '42/files/a-1/versions/4'].map((path) => exchange({ url: `https://pushme.lab/api/documents/${path}?page=0` }));
+
+  const rows = paramRows({ ...detail(params, xs), pathTemplate }, 0);
+  expect(rows.map((p) => [p.name, p.value])).toEqual([['id', '42'], ['uuid', 'a-1'], ['id', '3'], ['page', '0']]);
+  expect(rows.map((p) => p.others)).toEqual([[], [], [{ value: '4', index: 1 }], []]);
+  expect(new Set(rows.map((p) => p.key)).size).toBe(4);
+  expect(hasMoreRequests(rows, 0, 2)).toBe(false);
+
+  // 요청이 없으면 예시 값은 첫 줄에만 있음
+  expect(paramRows({ ...detail(params, []), pathTemplate }, 0).map((p) => p.value)).toEqual(['42', 'a-1', undefined, undefined]);
+});
+
+test('주소 틀에 없는 경로 변수도 빠뜨리지 않음', () => {
+  expect(paramRows(detail([param('PATH', 'code')], [exchange({})]), 0).map((p) => [p.name, p.value])).toEqual([['code', undefined]]);
+});
+
+test('JSON과 글자 형식만 글자 응답으로 봄', () => {
+  expect(['application/json', 'application/json;charset=UTF-8', 'application/problem+json', 'text/html; charset=utf-8', 'TEXT/PLAIN'].every(isTextType)).toBe(true);
+  expect(['application/pdf', 'image/png', 'application/octet-stream', '', null].some(isTextType)).toBe(false);
 });
 
 test('다른 값은 겹치지 않게 모으고 그 요청의 순서를 함께 줌', () => {
