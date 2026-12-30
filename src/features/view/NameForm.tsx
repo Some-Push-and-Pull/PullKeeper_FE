@@ -16,18 +16,18 @@ export function NameForm({ runId, screen, onClose }: { runId: number; screen: Sc
     e.preventDefault();
     send(name);
   };
-  const error = save.error && (save.error instanceof ApiError ? save.error.message : '저장하지 못했습니다. 잠시 후 다시 시도하세요.');
+  // 겹친 이름(409)만 서버의 문구를 보여 줌
+  const error = save.error && (save.error instanceof ApiError && save.error.status === 409 ? save.error.message : '이름을 저장하지 못했습니다.');
 
   return (
     <form
       onSubmit={onSubmit}
       // 한글을 조합하는 중에 누른 Esc는 글자 취소라 닫지 않음
       onKeyDown={(e) => e.key === 'Escape' && !e.nativeEvent.isComposing && onClose()}
-      // 상세가 좁으면 제목 아래로 내려감
-      className="order-last flex min-w-0 basis-full flex-col gap-1 text-note @min-[600px]:order-none @min-[600px]:ml-auto @min-[600px]:shrink-0 @min-[600px]:basis-[350px]"
+      className="flex flex-col gap-2 rounded-md bg-soft p-3.5 text-note"
     >
-      <label htmlFor="screen-name" className="sr-only">화면 이름</label>
-      <div className="flex gap-2">
+      <label htmlFor="screen-name" className="font-semibold">화면 이름</label>
+      <div className="flex flex-wrap gap-2">
         <input
           id="screen-name"
           autoFocus
@@ -40,19 +40,14 @@ export function NameForm({ runId, screen, onClose }: { runId: number; screen: Sc
           }}
           aria-invalid={!!error}
           aria-describedby="screen-name-note"
-          className={`${inputClass(!!error)} h-9 w-auto! min-w-0 flex-1 text-sm`}
+          className={`${inputClass(!!error)} h-9 w-auto! min-w-0 flex-[1_1_200px] text-sm`}
         />
         <Button type="submit" disabled={save.isPending}>저장</Button>
         <Button variant="secondary" onClick={onClose}>취소</Button>
+        {screen.name && <Button variant="secondary" disabled={save.isPending} onClick={() => send('')}>이름 지우기</Button>}
       </div>
-      <div className="flex justify-between gap-2 text-xs">
-        {error ? (
-          <p id="screen-name-note" role="alert" className="font-medium text-danger">{error}</p>
-        ) : (
-          <p id="screen-name-note" className="text-muted">40자까지 적을 수 있습니다. 비워 두면 주소로 보입니다.</p>
-        )}
-        {screen.name && <button type="button" disabled={save.isPending} onClick={() => send('')} className="shrink-0 text-muted underline hover:text-brand">이름 지우기</button>}
-      </div>
+      {error && <p role="alert" className="font-medium text-danger">{error}</p>}
+      <p id="screen-name-note" className="text-muted">40자까지 적을 수 있습니다. 비워 두면 주소로 보입니다.</p>
     </form>
   );
 }
