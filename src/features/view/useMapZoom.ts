@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-
-const MIN = 0.25;
-const MAX = 2;
-const clamp = (zoom: number) => Math.min(MAX, Math.max(MIN, Math.round(zoom * 100) / 100));
+import { changeZoom, fitZoom } from './mapScale';
 
 /** 지도의 배율과 끌어서 움직이기 (4.1.6). size는 배율 100%일 때 지도 전체의 크기, bottom은 버튼 때문에 비워 둘 높이 */
 export function useMapZoom(size: { width: number; height: number }, bottom: number) {
@@ -23,7 +20,7 @@ export function useMapZoom(size: { width: number; height: number }, bottom: numb
     const cx = x ?? box.clientWidth / 2;
     const cy = y ?? box.clientHeight / 2;
     setZoom((now) => {
-      const next = clamp(change(now));
+      const next = changeZoom(now, change(now));
       const rate = next / now;
       if (rate !== 1) scrollTo.current = { left: (box.scrollLeft + cx) * rate - cx, top: (box.scrollTop + cy) * rate - cy };
       return next;
@@ -70,8 +67,7 @@ export function useMapZoom(size: { width: number; height: number }, bottom: numb
   const fit = () => {
     const box = ref.current!;
     scrollTo.current = { left: 0, top: 0 };
-    // 반올림으로 지도 칸을 넘지 않게 내림
-    setZoom(clamp(Math.floor(Math.min(box.clientWidth / size.width, (box.clientHeight - bottom) / size.height, 1) * 100) / 100));
+    setZoom(fitZoom(size, { width: box.clientWidth, height: box.clientHeight - bottom }));
     box.scrollTo({ left: 0, top: 0 });
   };
 
