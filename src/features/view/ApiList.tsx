@@ -5,10 +5,11 @@ import { Empty, Failed, Loading } from '../../components/States';
 import { Table } from '../../components/Table';
 import { AccessTable } from './AccessTable';
 import { API_HEAD, ApiRow } from './ApiRow';
+import { HiddenCount, HideDenied } from './HideDenied';
 import { useRole } from './useRole';
 import { useViewParams } from './useViewParams';
 import { useEndpoints, useScreenDetails, useScreens, type Endpoint } from './viewApi';
-import { callableText, callerText } from './viewText';
+import { callableText, callerText, isDenied } from './viewText';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const MODES = [
@@ -55,7 +56,7 @@ export function ApiList({ runId }: { runId: number }) {
 }
 
 function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] }) {
-  const { searchWith } = useViewParams();
+  const { searchWith, isHiding } = useViewParams();
   const [text, setText] = useState('');
   const [method, setMethod] = useState('');
   const [opened, setOpened] = useState<string[]>([]);
@@ -66,7 +67,9 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
   const isMethod = METHODS.includes(query.toUpperCase());
   const matches = (e: Endpoint) =>
     isMethod ? e.method.toLowerCase() === query : `${e.method} ${e.pathTemplate}`.toLowerCase().includes(query);
-  const shown = endpoints.filter((e) => (!method || e.method === method) && matches(e));
+  const roleId = useRole(runId, endpoints[0]?.access ?? []);
+  const found = endpoints.filter((e) => (!method || e.method === method) && matches(e));
+  const shown = found.filter((e) => !isHiding || !isDenied(e, roleId));
   const folders = [...new Set(shown.map(folderOf))];
   // 거르는 동안에는 결과가 바로 보이도록 폴더를 모두 펼침
   const isOpen = (folder: string) => filtering || opened.includes(folder);
@@ -74,8 +77,6 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
   // 부르는 계기는 화면 상세(VIEW-004)에만 있어, 펼친 폴더의 화면만 골라 조회
   const screens = useScreens(runId);
   const details = useScreenDetails([...new Set(shown.filter((e) => isOpen(folderOf(e))).flatMap((e) => e.screenIds))]);
-
-  const roleId = useRole(runId, endpoints[0]?.access ?? []);
 
   const callersOf = (e: Endpoint) =>
     e.screenIds.map((id) => {
@@ -105,6 +106,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
           <option value="">모든 메서드</option>
           {METHODS.map((m) => <option key={m}>{m}</option>)}
         </select>
+        <HideDenied />
         <p role="status" className="text-note">
           {callableText(endpoints, roleId)}{filtering && `, 찾은 API ${shown.length}개`}
         </p>
@@ -117,7 +119,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
         </div>
       )}
 
-      {shown.length ? (
+      {!!shown.length && (
         <Table head={API_HEAD} minWidth={860} dense>
           {folders.map((folder) => {
             const items = shown.filter((e) => folderOf(e) === folder);
@@ -137,7 +139,9 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
             );
           })}
         </Table>
-      ) : (
+      )}
+      <HiddenCount count={found.length - shown.length} />
+      {!found.length && (
         <Empty title={filtering ? '맞는 API가 없습니다.' : '찾은 API가 없습니다.'} />
       )}
     </>

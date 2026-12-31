@@ -106,6 +106,9 @@ export function callState(access?: EndpointAccess): EnterState {
   return access?.result === 'ALLOWED' ? 'open' : 'check';
 }
 
+/** 접근 불가 숨기기로 표에서 뺄 API인지 (4.2.4). "확인 필요"는 빼지 않음 */
+export const isDenied = (endpoint: Endpoint, roleId: number) => callState(accessOf(endpoint, roleId)) === 'denied';
+
 /** "확인 필요"와 이유 */
 export function unknownText(access?: EndpointAccess): string {
   const reason = access?.unknownReason;
