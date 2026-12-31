@@ -73,6 +73,10 @@ export function ScreenMap({ runId, screens, roleId, selectedId, onSelect, onRena
           <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden className="text-line-strong"><path d="M0 4h20" stroke="currentColor" strokeWidth="1.5" /><path d="M19 0l7 4-7 4z" fill="currentColor" /></svg>
           화면 안 이동
         </span>
+        <span className="flex items-center gap-1.5">
+          <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden className="text-line-strong"><path d="M0 4h20" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3" /><path d="M19 0l7 4-7 4z" fill="currentColor" /></svg>
+          접근 불가 이동
+        </span>
         <span className="flex items-center gap-1.5"><DeniedTag />들어갈 수 없는 화면</span>
         {edges.isError && <span role="status" className="text-danger">이동 선을 불러오지 못했습니다.</span>}
       </div>
