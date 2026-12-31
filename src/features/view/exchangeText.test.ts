@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { hasMoreRequests, isTextType, paramRows, prettyJson, requestBody } from './exchangeText';
-import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
+import { compareButtons, hasMoreRequests, isTextType, paramRows, prettyJson, requestBody } from './exchangeText';
+import type { Comparison, EndpointDetail, EndpointParam, Exchange } from './viewApi';
 
 const exchange = (values: Partial<Exchange>) =>
   ({ url: 'https://pushme.lab/api/documents/42', reqHeaders: {}, reqBodyType: 'NONE', reqBody: null, ...values }) as Exchange;
@@ -95,4 +95,18 @@ test('Pretty는 줄만 나누고 숫자와 칸의 순서를 바꾸지 않음', (
 
   const plain = { list: [1, 'a', true, null, [], {}, [[2], { b: 'c' }]], text: '줄\n바꿈 "따옴표" \\' };
   expect(prettyJson(JSON.stringify(plain))).toBe(JSON.stringify(plain, null, 2));
+});
+
+test('비교 버튼은 서버가 준 순서대로 두고 요청 번호로 찾음', () => {
+  const xs = [9001, 9007, 9014].map((exchangeId) => exchange({ exchangeId }));
+  const row = (ownerAccountId: number, ownerAlias: string, x: Exchange, isEstimated = false): Comparison => ({
+    ownerAccountId, ownerAlias, isMine: ownerAccountId === 21, isEstimated, exchange: x,
+  });
+  expect(compareButtons([row(21, '사원 A', xs[0]), row(22, '사원 B', { ...xs[2] }, true)], xs)).toEqual([
+    { key: 21, text: '사원 A의 데이터', isEstimated: false, index: 0 },
+    { key: 22, text: '사원 B의 데이터', isEstimated: true, index: 2 },
+  ]);
+  // 남의 데이터만 불렀으면 본인 버튼이 없음
+  expect(compareButtons([row(22, '사원 B', xs[1])], xs).map((b) => b.index)).toEqual([1]);
+  expect(compareButtons([], xs)).toEqual([]);
 });

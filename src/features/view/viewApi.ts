@@ -266,6 +266,14 @@ export function useScreenDetails(screenIds: number[]) {
   return { ...result, retry };
 }
 
+/** 본인과 다른 계정의 데이터로 부른 결과 (4.4.5). 구조 파악 때 받은 응답만 오고 대상 웹에 새로 보내지 않음 */
+export const useEndpointComparisons = (endpointId: number, roleId: number) =>
+  useQuery({
+    queryKey: ['endpoints', endpointId, roleId, 'comparisons'],
+    queryFn: () => api.get<EndpointComparisons>(`/endpoints/${endpointId}/comparisons?roleId=${roleId}`),
+    ...FIXED,
+  });
+
 /** 펼친 줄의 요청과 응답 (4.4.2). 역할마다 따로 저장해 앞 역할의 응답이 남지 않게 함 */
 export const useEndpointDetail = (endpointId: number, roleId: number) =>
   useQuery({
