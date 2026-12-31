@@ -154,6 +154,25 @@ export interface EndpointDetail {
   exchanges: Exchange[];
 }
 
+export interface DiffEndpoint {
+  method: string;
+  host: string;
+  pathTemplate: string;
+}
+
+/** 바로 앞에 성공한 실행과 달라진 것 (VIEW-013) */
+export interface RunDiff {
+  /** 비교할 앞 실행이 없으면 null */
+  baseRunId: number | null;
+  /** 대상 URL이 바뀌었으면 비교하지 않아 목록이 모두 빔 */
+  isTargetChanged: boolean;
+  isModeChanged: boolean;
+  addedScreens: string[];
+  removedScreens: string[];
+  addedEndpoints: DiffEndpoint[];
+  removedEndpoints: DiffEndpoint[];
+}
+
 // 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
 const FIXED = { staleTime: Infinity };
 
@@ -177,6 +196,14 @@ export const useScreenEdges = (runId: number) =>
   useQuery({
     queryKey: ['crawl-runs', runId, 'screen-edges'],
     queryFn: () => api.get<{ edges: ScreenEdge[] }>(`/crawl-runs/${runId}/screen-edges`).then((d) => d.edges),
+    ...FIXED,
+  });
+
+/** 이전 실행과 달라진 것 (4.5.2) */
+export const useRunDiff = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'diff'],
+    queryFn: () => api.get<RunDiff>(`/crawl-runs/${runId}/diff`),
     ...FIXED,
   });
 

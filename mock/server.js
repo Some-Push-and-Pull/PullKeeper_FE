@@ -1,5 +1,5 @@
 import { captureImage, hasCapture } from './captures.js';
-import { crawlRoute, crawlRunRoute } from './crawlRuns.js';
+import { crawlRoute, crawlRunRoute, diffRoute } from './crawlRuns.js';
 import { endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
@@ -210,6 +210,8 @@ function route(method, url, body) {
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
   if (/^\/crawl-runs\/\d+\/exports\/endpoints$/.test(pathname)) return { file: endpointFile() };
   if (/^\/crawl-runs\/\d+\/exports\/postman$/.test(pathname)) return { file: postmanFile() };
+  const [, diffRunId] = /^\/crawl-runs\/(\d+)\/diff$/.exec(pathname) ?? [];
+  if (diffRunId) return diffRoute(Number(diffRunId), currentMember());
   // 화면 지도의 데이터는 하나라 어느 실행이든 같은 내용으로 답함
   const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|screen-edges|endpoints))?$/.exec(pathname) ?? [];
   if (runId) return part ? { summary, screens: screenList, 'screen-edges': edgeList, endpoints: endpointList }[part]() : crawlRunRoute(Number(runId), currentMember());

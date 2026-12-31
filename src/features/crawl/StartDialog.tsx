@@ -10,8 +10,8 @@ const MODES: { value: RunMode; note: string }[] = [
   { value: 'FULL', note: '저장, 수정, 삭제까지 보냅니다' },
 ];
 
-/** 구조 파악 시작 확인창 (2.4.4). 구조 파악은 이 창에서만 시작함 */
-export function StartDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+/** 구조 파악 시작 확인창 (2.4.4). 구조 파악은 이 창에서만 시작함. again은 API 시각화에서 다시 탐색할 때 (4.5.2) */
+export function StartDialog({ project, again, onClose }: { project: Project; again?: boolean; onClose: () => void }) {
   const { projectId, targetBaseUrl, excludedPaths } = project;
   const start = useStartCrawl(projectId);
   // 여기서 바꾼 모드는 이번 실행에만 쓰고 프로젝트에는 저장하지 않음
@@ -20,13 +20,18 @@ export function StartDialog({ project, onClose }: { project: Project; onClose: (
   const [allowedUrl, setAllowedUrl] = useState<string | null>(null);
   const allowed = allowedUrl === targetBaseUrl;
 
+  // 다른 창에서 이미 시작했으면 창을 닫고 그 실행의 진행을 보여 줌
+  const closeIfRunning = (error: Error) => {
+    if (again && error instanceof ApiError && error.code === 'RUN_ALREADY_ACTIVE') onClose();
+  };
+
   return (
     <ConfirmDialog
-      title="구조 파악을 시작할까요?"
-      confirmLabel="시작"
+      title={again ? '다시 탐색할까요?' : '구조 파악을 시작할까요?'}
+      confirmLabel={again ? '다시 탐색' : '시작'}
       confirmDisabled={!allowed}
       busy={start.isPending}
-      onConfirm={() => start.mutate({ mode, confirmedTargetUrl: targetBaseUrl }, { onSuccess: onClose })}
+      onConfirm={() => start.mutate({ mode, confirmedTargetUrl: targetBaseUrl }, { onSuccess: onClose, onError: closeIfRunning })}
       onCancel={onClose}
     >
       <div className="space-y-[18px] pt-2.5 text-ink">
@@ -65,6 +70,7 @@ export function StartDialog({ project, onClose }: { project: Project; onClose: (
             대상 웹의 데이터가 실제로 바뀝니다.
           </p>
         )}
+        {again && <p>끝날 때까지 이전 결과를 볼 수 있고, 붙여 둔 화면 이름은 그대로 남습니다.</p>}
         <label className="flex min-h-8 cursor-pointer items-center gap-2.5">
           <input
             type="checkbox"

@@ -45,7 +45,7 @@ const PHASE_MS = 4000;
 /** 한국 시각을 서버와 같은 모양으로 만듦 */
 const koreanTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19);
 
-/** 차례가 온 뒤 지난 시간만큼 실행을 진행시킴. fail로 시작하는 호스트는 세 번째 단계에서 실패함 */
+/** 차례가 온 뒤 지난 시간만큼 실행을 진행시킴. fail로 시작하는 호스트는 세 번째 단계에서 실패함. refail은 다시 탐색할 때만 실패함 */
 function advance({ project, item, turnAt }) {
   const passed = Date.now() - turnAt;
   if (passed < QUEUED_MS) return;
@@ -57,7 +57,8 @@ function advance({ project, item, turnAt }) {
   const phases = PHASES.filter((p) => item.mode === 'FULL' || !['disposable', 'destructive'].includes(p));
   const step = Math.floor((passed - READY_MS) / PHASE_MS);
   const crawled = Math.max(0, step - 1);
-  const failed = step > 2 && new URL(project.targetBaseUrl).hostname.startsWith('fail');
+  const { hostname } = new URL(project.targetBaseUrl);
+  const failed = step > 2 && (hostname.startsWith('fail') || (hostname.startsWith('refail') && project.currentCrawlRunId !== null));
   item.progress = {
     phase: phases[Math.min(step, phases.length - 1)],
     elapsedSec: Math.floor((Date.now() - startedMs) / 1000),
@@ -138,6 +139,43 @@ export function crawlRoute(method, pathname, body, me) {
     };
   }
   return method === 'POST' ? start(project, body) : { runs: runsOf(project).map(({ progress, blockedHosts, ...item }) => item) };
+}
+
+const api = (method, pathTemplate) => ({ method, host: 'pushme.lab', pathTemplate });
+
+/**
+ * 바로 앞에 성공한 실행과 달라진 것 (VIEW-013). 지도의 데이터가 하나라 달라진 것은 예시로 답함.
+ * 처음 다시 탐색하면 하나씩 바뀌고, 그 뒤로는 달라진 것이 없음
+ */
+function diffOf(run, projectRuns) {
+  const base = projectRuns.find((r) => r.status === 'DONE' && r.crawlRunId < run.crawlRunId);
+  const diff = {
+    baseRunId: base?.crawlRunId ?? null,
+    isTargetChanged: false,
+    isModeChanged: !!base && base.mode !== run.mode,
+    addedScreens: [],
+    removedScreens: [],
+    addedEndpoints: [],
+    removedEndpoints: [],
+  };
+  if (!base) return diff;
+  const isFirst = !projectRuns.some((r) => r.status === 'DONE' && r.crawlRunId < base.crawlRunId);
+  // 12번은 API가 35개에서 37개로 늘어난 실행
+  if (run.crawlRunId === 12) return { ...diff, addedEndpoints: [api('GET', '/api/polls'), api('POST', '/api/polls/{pollId}/votes')] };
+  if (base.crawlRunId === 12 || isFirst) {
+    return { ...diff, addedEndpoints: [api('GET', '/api/documents/{id}/zip')], removedEndpoints: [api('GET', '/api/documents/export')] };
+  }
+  return diff;
+}
+
+export function diffRoute(runId, me) {
+  for (const projectId of runs.keys()) {
+    const project = findProject(me, projectId);
+    const projectRuns = project ? runsOf(project) : [];
+    const item = projectRuns.find((r) => r.crawlRunId === runId);
+    if (item) return item.status === 'DONE' ? diffOf(item, projectRuns) : fail(409, 'RUN_NOT_DONE', '아직 끝나지 않은 실행입니다.');
+  }
+  return fail(404, 'RUN_NOT_FOUND', '실행을 찾을 수 없습니다.');
 }
 
 /** 실행 하나의 상태와 진행 상황 (CRAWL-003) */
