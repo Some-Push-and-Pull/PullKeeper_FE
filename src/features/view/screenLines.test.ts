@@ -45,7 +45,13 @@ test('들어갈 수 없는 화면이 한쪽이라도 걸리면 점선. 역할마
 
 test('선은 가까운 옆면끼리 잇고, 같은 열이면 오른쪽으로 돌아감', () => {
   const card = { width: 100, height: 40 };
-  expect(linePath({ x: 0, y: 0 }, { x: 200, y: 100 }, card)).toBe('M100 20C150 20 150 120 200 120');
-  expect(linePath({ x: 200, y: 100 }, { x: 0, y: 0 }, card)).toBe('M200 120C150 120 150 20 100 20');
-  expect(linePath({ x: 0, y: 0 }, { x: 0, y: 100 }, card)).toBe('M100 20C128 20 128 120 100 120');
+  expect(linePath({ x: 0, y: 0 }, { x: 150, y: 100 }, card)).toBe('M100 20H100C120 20 120 120 140 120H150');
+  expect(linePath({ x: 150, y: 100 }, { x: 0, y: 0 }, card)).toBe('M150 120H150C130 120 130 20 110 20H100');
+  expect(linePath({ x: 0, y: 0 }, { x: 0, y: 100 }, card)).toBe('M100 20H100C128 20 128 120 110 120H100');
+});
+
+test('화살표가 붙는 끝은 똑바로 펴고, 양쪽 화살표면 시작도 폄', () => {
+  const card = { width: 100, height: 40 };
+  expect(linePath({ x: 0, y: 0 }, { x: 160, y: 100 }, card, true)).toBe('M100 20H110C130 20 130 120 150 120H160');
+  expect(linePath({ x: 0, y: 0 }, { x: 0, y: 100 }, card, true)).toBe('M100 20H110C128 20 128 120 110 120H100');
 });

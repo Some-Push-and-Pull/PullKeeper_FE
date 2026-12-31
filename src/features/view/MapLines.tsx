@@ -25,7 +25,7 @@ export function MapLines({ lines, points, strong = false }: Props) {
       {lines.map((line) => (
         <path
           key={`${line.from}-${line.to}`}
-          d={linePath(points.get(line.from)!, points.get(line.to)!, CARD)}
+          d={linePath(points.get(line.from)!, points.get(line.to)!, CARD, line.isTwoWay)}
           fill="none"
           stroke="currentColor"
           strokeWidth={strong ? 2.5 : 1.3}
