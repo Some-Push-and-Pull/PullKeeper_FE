@@ -32,6 +32,13 @@ test('부모가 수집되지 않았으면 빈 카드 추가', () => {
   expect(placed.find((p) => p.routeTemplate === '/a/{id}')).toMatchObject({ screenId: null, column: 2, row: 0 });
 });
 
+test('부모와 대소문자만 다르면 빈 카드를 만들지 않고 그 부모 옆에 배치', () => {
+  const placed = layoutScreens(screens('/board/notice', '/board/notice/{id}', '/board/NOTICE/{id}'));
+  expect(placed.filter((p) => p.screenId === null)).toEqual([]);
+  expect(placed).toHaveLength(3);
+  expect(new Set(placed.map((p) => `${p.column}-${p.row}`))).toEqual(new Set(['2-0', '3-0', '3-1']));
+});
+
 test('같은 자리에 두 화면이 겹치지 않고 받은 순서와 무관', () => {
   const paths = ['/', '/a', '/a/{id}', '/a/{id}/x', '/a/{id}/x/{no}', '/b/new', '/b/{id}', '/b/{id}/y', '/b/{id}/z'];
   const seats = layoutScreens(screens(...paths)).map((p) => `${p.column}-${p.row}`);
