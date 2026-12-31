@@ -247,11 +247,14 @@ export const useEndpointDetail = (endpointId: number, roleId: number) =>
     ...FIXED,
   });
 
-/** Postman 파일 받아 저장하기 (VIEW-012). 토큰이 있어야 받을 수 있어 링크로 바로 열지 않음 */
-export const usePostmanExport = (runId: number) =>
+/** 내보내기 주소의 끝과, 서버가 이름을 주지 않았을 때 쓸 파일 이름 */
+const EXPORT_FILES = { endpoints: 'API목록.xlsx', postman: 'Postman.json' };
+
+/** 파일 받아 저장하기 (VIEW-011, VIEW-012). 토큰이 있어야 받을 수 있어 링크로 바로 열지 않음 */
+export const useExport = (runId: number, kind: keyof typeof EXPORT_FILES) =>
   useMutation({
     mutationFn: async () => {
-      const res = await send('GET', `/crawl-runs/${runId}/exports/postman`);
-      saveFile(await res.blob(), fileNameOf(res.headers.get('Content-Disposition'), 'Postman.json'));
+      const res = await send('GET', `/crawl-runs/${runId}/exports/${kind}`);
+      saveFile(await res.blob(), fileNameOf(res.headers.get('Content-Disposition'), EXPORT_FILES[kind]));
     },
   });
