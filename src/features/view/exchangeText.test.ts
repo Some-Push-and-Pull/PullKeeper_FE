@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { compareButtons, hasMoreRequests, isTextType, paramRows, prettyJson, requestBody } from './exchangeText';
+import { compareButtons, hasMoreRequests, isCutJson, isTextType, paramRows, prettyJson, requestBody } from './exchangeText';
 import type { Comparison, EndpointDetail, EndpointParam, Exchange } from './viewApi';
 
 const exchange = (values: Partial<Exchange>) =>
@@ -95,6 +95,20 @@ test('Pretty는 줄만 나누고 숫자와 칸의 순서를 바꾸지 않음', (
 
   const plain = { list: [1, 'a', true, null, [], {}, [[2], { b: 'c' }]], text: '줄\n바꿈 "따옴표" \\' };
   expect(prettyJson(JSON.stringify(plain))).toBe(JSON.stringify(plain, null, 2));
+});
+
+test('앞부분만 저장된 JSON도 잘린 곳까지 줄을 맞춤', () => {
+  expect(prettyJson('{"a":[{"b":1},{"b":', true)).toBe('{\n  "a": [\n    {\n      "b": 1\n    },\n    {\n      "b": ');
+  expect(prettyJson('{"글":"가, 나: {', true)).toBe('{\n  "글": "가, 나: {');
+  expect(prettyJson('["a\\', true)).toBe('[\n  "a\\');
+  expect(prettyJson('<html>', true)).toBeNull();
+  expect(prettyJson('{"a":1}]}}[{"b":', true)).toBeNull();
+
+  const cut = (resContentType: string | null, resTruncated = true) => isCutJson(exchange({ resContentType, resTruncated }));
+  expect(cut('application/json; charset=utf-8')).toBe(true);
+  expect(cut('application/json', false)).toBe(false);
+  expect(cut('text/plain')).toBe(false);
+  expect(cut(null)).toBe(false);
 });
 
 test('비교 버튼은 서버가 준 순서대로 두고 요청 번호로 찾음', () => {
