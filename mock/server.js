@@ -169,11 +169,32 @@ const postmanFile = () => ({
   }),
 });
 
-/** API 목록 엑셀 (VIEW-011). 역할 칸과 호출 화면 없이 모든 API의 메서드와 주소만 넣음 */
+const ACCESS_TEXT = { ALLOWED: '가능', UNAUTHORIZED: '불가 (401)', FORBIDDEN: '불가 (403)', UNKNOWN: '확인 필요 (보내지 않음)' };
+const SOURCE_TEXT = { BROWSER: '화면', PROBE: '탐침', API_DOC: '공개 문서', MANUAL: '수동 기록', KATANA: 'katana' };
+
+/** 붙인 이름이 있으면 "문서 목록 (/documents)" */
+function screenText(screenId) {
+  const { path } = screens.find((s) => s.screenId === screenId);
+  return labels.has(path) ? `${labels.get(path)} (${path})` : path;
+}
+
+/** API 목록 엑셀 (VIEW-011). 칸과 문구는 서버가 만드는 파일과 동일 (4.5.1) */
 const endpointFile = () => ({
   name: 'PushMe 진단_API목록_20261228_1000.xlsx',
   type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  content: xlsx('API 목록', [['메서드', '호스트', '주소'], ...endpoints.map((e) => [e.method, HOST, e.path])]),
+  content: xlsx('API 목록', [10, 26, 50, ...ROLES.map(() => 26), 50, 26], [
+    ['메서드', '호스트', '주소', ...ROLES.map((r) => r.displayName), '부르는 화면', '수집 출처'],
+    ...endpointList()
+      .endpoints.sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
+      .map((e) => [
+        e.method,
+        e.host,
+        e.pathTemplate,
+        ...e.access.map((a) => ACCESS_TEXT[a.result]),
+        e.screenIds.map(screenText).join(', '),
+        e.sources.map((s) => SOURCE_TEXT[s]).join(', '),
+      ]),
+  ]),
 });
 
 const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 없습니다.' } });
