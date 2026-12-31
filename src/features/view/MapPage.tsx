@@ -24,8 +24,8 @@ export function MapPage() {
       <ViewMenu />
       {/* 다른 프로젝트로 옮기면 이전 실패 안내를 지움 */}
       <ExportMenu key={runId} runId={runId} />
-      {/* 다른 프로젝트로 옮기면 열어 둔 확인창이 남지 않게 새로 그림 */}
-      <RecentRun key={project.projectId} project={project} />
+      {/* 다른 프로젝트로 옮기면 열어 둔 확인창이 남지 않게 새로 그림. 위의 실행 번호와 같으면 메뉴가 두 번 나와 key를 구분함 */}
+      <RecentRun key={`project-${project.projectId}`} project={project} />
       <RoleBar runId={runId} />
       <RerunNotice project={project} />
       {view === 'list' ? <ApiList runId={runId} /> : <MapView runId={runId} />}
