@@ -50,7 +50,7 @@ const multipart = (fields) =>
     })
     .join('') + `--${BOUNDARY}--\r\n`;
 
-function response({ resJson, resFile, repeat, statusCode }, denied, path) {
+function response({ resJson, resFile, repeat, statusCode, isBodyLost }, denied, path) {
   if (!denied && resFile) {
     const [type, size, unit] = resFile.split(/, | /);
     const bytes = Math.round(Number(size) * (unit === 'MB' ? 1024 ** 2 : 1024));
@@ -68,7 +68,8 @@ function response({ resJson, resFile, repeat, statusCode }, denied, path) {
     resHeaders: type ? { 'Content-Type': type, 'Cache-Control': 'no-store' } : {},
     resContentType: type,
     resSizeBytes: Buffer.byteLength(body),
-    resBody: body.slice(0, BODY_LIMIT) || null,
+    // 엔진이 본문을 저장하지 못하면 크기만 남음
+    resBody: isBodyLost && !denied ? null : body.slice(0, BODY_LIMIT) || null,
     resTruncated: body.length > BODY_LIMIT,
   };
 }
