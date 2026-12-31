@@ -29,7 +29,7 @@ export function ApiList({ runId }: { runId: number }) {
   }
   return (
     // 디자인처럼 탭 아래를 모두 흰 바탕으로 채움. 211px은 경로 줄, 프로젝트 상단, 역할로 보기의 높이
-    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-211px)] space-y-3 bg-surface p-6">
+    <section aria-label="전체 API 목록" className="-m-6 min-h-[calc(100vh-211px-var(--notice,0px))] space-y-3 bg-surface p-6">
       <div role="group" aria-label="보는 방법" className="flex w-fit rounded-md bg-canvas p-0.5">
         {MODES.map((m) => {
           const picked = isTable === (m.value === 'access');
