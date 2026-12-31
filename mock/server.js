@@ -1,6 +1,6 @@
 import { captureImage, hasCapture } from './captures.js';
 import { crawlRoute, crawlRunRoute, diffRoute } from './crawlRuns.js';
-import { endpointDetail } from './endpointDetail.js';
+import { endpointComparisons, endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
 import { authRoute, currentMember } from './auth.js';

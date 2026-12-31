@@ -154,6 +154,23 @@ export interface EndpointDetail {
   exchanges: Exchange[];
 }
 
+/** 데이터의 주인마다 하나 (VIEW-009). 본인이 맨 앞이고, 남의 데이터만 불렀으면 본인이 없음 */
+export interface Comparison {
+  ownerAccountId: number;
+  ownerAlias: string;
+  isMine: boolean;
+  /** 데이터를 만든 순간을 못 봐 주인을 추정한 것 */
+  isEstimated: boolean;
+  exchange: Exchange;
+}
+
+export interface EndpointComparisons {
+  callerAlias: string | null;
+  comparisons: Comparison[];
+  /** 비교할 것이 없는 이유. 테스트 계정이 하나뿐이거나, 다른 주인의 데이터를 부른 기록이 없음 */
+  emptyReason: 'NO_OTHER_ACCOUNT' | 'NO_RECORD' | null;
+}
+
 export interface DiffEndpoint {
   method: string;
   host: string;
