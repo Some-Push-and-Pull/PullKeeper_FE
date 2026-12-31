@@ -39,6 +39,16 @@ test('부모와 대소문자만 다르면 빈 카드를 만들지 않고 그 부
   expect(new Set(placed.map((p) => `${p.column}-${p.row}`))).toEqual(new Set(['2-0', '3-0', '3-1']));
 });
 
+test('대소문자만 다른 부모가 둘 다 있으면 주소가 똑같은 부모 옆에 배치', () => {
+  const placed = layoutScreens(screens('/board/notice', '/board/NOTICE', '/board/notice/{id}', '/board/NOTICE/{id}', '/board/notice/{postId}/edit'));
+  const rowOf = (path: string) => placed.find((p) => p.routeTemplate === path)!.row;
+  expect(placed).toHaveLength(5);
+  expect(rowOf('/board/notice/{id}')).toBe(rowOf('/board/notice'));
+  expect(rowOf('/board/NOTICE/{id}')).toBe(rowOf('/board/NOTICE'));
+  // 변수 이름이 달라도 대소문자가 같은 쪽을 부모로 봄
+  expect(rowOf('/board/notice/{postId}/edit')).toBe(rowOf('/board/notice/{id}'));
+});
+
 test('같은 자리에 두 화면이 겹치지 않고 받은 순서와 무관', () => {
   const paths = ['/', '/a', '/a/{id}', '/a/{id}/x', '/a/{id}/x/{no}', '/b/new', '/b/{id}', '/b/{id}/y', '/b/{id}/z'];
   const seats = layoutScreens(screens(...paths)).map((p) => `${p.column}-${p.row}`);

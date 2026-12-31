@@ -13,8 +13,10 @@ export interface Placed {
 }
 
 const split = (path: string) => path.split('/').filter(Boolean);
-/** 부모를 찾을 때만 쓰는 비교. 변수 이름이나 대소문자가 달라도 같은 주소로 봄. 예: /board/NOTICE/{id}의 부모는 /board/notice */
-const same = (path: string) => split(path).map((s) => (s.startsWith('{') ? '{}' : s.toLowerCase())).join('/');
+/** 변수 이름이 달라도 같은 주소로 봄. 예: /polls/{id}와 /polls/{pollId} */
+const plain = (path: string) => split(path).map((s) => (s.startsWith('{') ? '{}' : s)).join('/');
+/** 부모를 찾을 때만 쓰는 비교. 대소문자까지 무시함. 예: /board/NOTICE/{id}의 부모는 /board/notice */
+const same = (path: string) => plain(path).toLowerCase();
 const parent = (path: string) => `/${split(path).slice(0, -1).join('/')}`;
 const toSortKey = (path: string) => split(path).map((s) => s.replace(/^\{(.+)\}$/, '~$1')).join('/');
 
@@ -35,6 +37,11 @@ export function layoutScreens(screens: LayoutInput[]): Placed[] {
 
   const sorted = all.sort(bySortKey);
   const inColumn = (n: number) => sorted.filter((s) => Math.max(1, s.segmentCount) === n);
+  /** 대소문자까지 같은 부모를 먼저 찾고, 없으면 대소문자만 다른 부모를 씀 */
+  const parentOf = (path: string) => {
+    const found = sorted.filter((s) => same(s.routeTemplate) === same(parent(path)));
+    return found.find((s) => plain(s.routeTemplate) === plain(parent(path))) ?? found[0];
+  };
   const placed: Placed[] = [];
   const done = new Set<object>();
 
@@ -44,7 +51,7 @@ export function layoutScreens(screens: LayoutInput[]): Placed[] {
     placed.push({ screenId: s.screenId, routeTemplate: s.routeTemplate, column, row });
     let next = row;
     inColumn(column + 1)
-      .filter((c) => !done.has(c) && same(parent(c.routeTemplate)) === same(s.routeTemplate))
+      .filter((c) => !done.has(c) && parentOf(c.routeTemplate) === s)
       .forEach((c) => {
         next = place(c, column + 1, next);
       });
