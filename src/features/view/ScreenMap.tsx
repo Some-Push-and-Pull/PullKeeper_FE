@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { layoutScreens } from './layoutScreens';
+import { MapLines } from './MapLines';
 import { CARD_HEIGHT, CARD_WIDTH, MissingCard, ScreenCard } from './ScreenCard';
+import { isBlocked, toLines } from './screenLines';
 import { DeniedTag } from './ViewTag';
 import { useMapZoom } from './useMapZoom';
-import type { ScreenSummary } from './viewApi';
+import { useScreenEdges, type ScreenSummary } from './viewApi';
 
 const GAP_X = 220;
 const GAP_Y = 212;
@@ -13,6 +15,7 @@ const TOP = 42;
 const BAR = 60;
 
 interface Props {
+  runId: number;
   screens: ScreenSummary[];
   roleId: number;
   selectedId: number | null;
@@ -22,16 +25,24 @@ interface Props {
 }
 
 /** 화면 이동 지도 (4.1). 세그먼트 수로 열을 나눔 */
-export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onExpand }: Props) {
+export function ScreenMap({ runId, screens, roleId, selectedId, onSelect, onRename, onExpand }: Props) {
+  const edges = useScreenEdges(runId);
   const placed = layoutScreens(screens);
   const byId = new Map(screens.map((s) => [s.screenId, s]));
   const leftOf = (column: number) => LEFT + (column - 1) * GAP_X;
+  const topOf = (row: number) => TOP + row * GAP_Y;
 
   const columns = Array.from({ length: Math.max(...placed.map((p) => p.column)) }, (_, i) => i + 1);
   const size = {
     width: leftOf(columns.length) + CARD_WIDTH + LEFT,
-    height: TOP + Math.max(...placed.map((p) => p.row)) * GAP_Y + CARD_HEIGHT + LEFT,
+    height: topOf(Math.max(...placed.map((p) => p.row))) + CARD_HEIGHT + LEFT,
   };
+
+  const points = new Map(placed.flatMap((p) => (p.screenId === null ? [] : [[p.screenId, { x: leftOf(p.column), y: topOf(p.row) }]])));
+  const lines = toLines(edges.data ?? [])
+    .filter((l) => points.has(l.from) && points.has(l.to))
+    .map((l) => ({ ...l, isBlocked: isBlocked(l, byId, roleId) }));
+  const isPicked = (l: { from: number; to: number }) => l.from === selectedId || l.to === selectedId;
 
   const map = useMapZoom(size, BAR);
 
@@ -44,7 +55,12 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onE
     <section aria-label="화면 이동 지도" className="relative flex min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-line bg-surface px-5 py-2.5 text-xs">
         <h2 className="text-sm font-bold">화면 이동 지도</h2>
+        <span className="flex items-center gap-1.5">
+          <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden className="text-muted"><path d="M0 4h19M18 0l8 4-8 4z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" /></svg>
+          화면 안 이동
+        </span>
         <span className="flex items-center gap-1.5"><DeniedTag />들어갈 수 없는 화면</span>
+        {edges.isError && <span role="status" className="text-danger">이동 선을 불러오지 못했습니다.</span>}
       </div>
 
       <div
@@ -54,6 +70,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onE
       >
         <div style={{ width: size.width * map.zoom, height: size.height * map.zoom + BAR }}>
           <div className="relative origin-top-left" style={{ ...size, transform: `scale(${map.zoom})` }}>
+            <MapLines lines={lines.filter((l) => !isPicked(l))} points={points} />
             {columns.map((n) => (
               <p key={n} className="absolute top-3 text-note" style={{ left: leftOf(n), width: CARD_WIDTH }}>
                 <strong>세그먼트 {n === 1 ? '0~1' : n}개</strong>{' '}
@@ -63,7 +80,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onE
             {placed.map((p) => {
               const screen = p.screenId === null ? undefined : byId.get(p.screenId);
               return (
-                <div key={p.routeTemplate} data-screen={p.screenId} className="absolute scroll-mx-5 scroll-mt-11 scroll-mb-16" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
+                <div key={p.routeTemplate} data-screen={p.screenId} className="absolute scroll-mx-5 scroll-mt-11 scroll-mb-16" style={{ left: leftOf(p.column), top: topOf(p.row), width: CARD_WIDTH }}>
                   {screen ? (
                     <ScreenCard
                       screen={screen}
@@ -79,6 +96,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onE
                 </div>
               );
             })}
+            <MapLines lines={lines.filter(isPicked)} points={points} strong />
           </div>
         </div>
       </div>
