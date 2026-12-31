@@ -70,7 +70,7 @@ export function ScreenMap({ runId, screens, roleId, selectedId, onSelect, onRena
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-line bg-surface px-5 py-2.5 text-xs">
         <h2 className="text-sm font-bold">화면 이동 지도</h2>
         <span className="flex items-center gap-1.5">
-          <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden className="text-muted"><path d="M0 4h19M18 0l8 4-8 4z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" /></svg>
+          <svg width="26" height="8" viewBox="0 0 26 8" aria-hidden className="text-line-strong"><path d="M0 4h20" stroke="currentColor" strokeWidth="1.5" /><path d="M19 0l7 4-7 4z" fill="currentColor" /></svg>
           화면 안 이동
         </span>
         <span className="flex items-center gap-1.5"><DeniedTag />들어갈 수 없는 화면</span>

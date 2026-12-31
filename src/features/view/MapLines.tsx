@@ -1,4 +1,4 @@
-import { CARD_HEIGHT, CARD_WIDTH } from './ScreenCard';
+import { CARD_WIDTH } from './ScreenCard';
 import { linePath, type Point, type ScreenLine } from './screenLines';
 
 interface Props {
@@ -9,15 +9,17 @@ interface Props {
   strong?: boolean;
 }
 
-const CARD = { width: CARD_WIDTH, height: CARD_HEIGHT };
+/** 선은 높이의 가운데에 붙으므로, 카드 전체 대신 사진 아래까지의 높이를 넣어 사진 가운데에 맞춤 */
+const CARD = { width: CARD_WIDTH, height: 120 };
 
 /** 화면 이동 선 (4.1.3). 카드의 버튼을 가리지 않게 마우스를 받지 않음 */
 export function MapLines({ lines, points, strong = false }: Props) {
   const arrow = strong ? 'map-arrow-strong' : 'map-arrow';
+  const arrowSize = strong ? 10 : 7;
 
   return (
     <svg aria-hidden data-lines={strong ? 'strong' : 'base'} className={`pointer-events-none absolute inset-0 size-full overflow-visible ${strong ? 'text-brand' : 'text-line-strong'}`}>
-      <marker id={arrow} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <marker id={arrow} viewBox="0 0 8 8" refX="7" refY="4" markerWidth={arrowSize} markerHeight={arrowSize} markerUnits="userSpaceOnUse" orient="auto-start-reverse">
         <path d="M0 0L8 4L0 8z" fill="currentColor" />
       </marker>
       {lines.map((line) => (
@@ -26,7 +28,7 @@ export function MapLines({ lines, points, strong = false }: Props) {
           d={linePath(points.get(line.from)!, points.get(line.to)!, CARD)}
           fill="none"
           stroke="currentColor"
-          strokeWidth={strong ? 2 : 1.2}
+          strokeWidth={strong ? 2.5 : 1.3}
           strokeDasharray={line.isBlocked ? '5 4' : undefined}
           markerStart={line.isTwoWay ? `url(#${arrow})` : undefined}
           markerEnd={`url(#${arrow})`}
