@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Endpoint, EndpointAccess, RoleSummary, RunSummary, ScreenEndpoint } from './viewApi';
-import { accessOf, callableText, callerText, callState, deniedText, summaryText, unknownText } from './viewText';
+import { accessOf, callableText, callerText, callState, deniedText, isDenied, summaryText, unknownText } from './viewText';
 
 const access = (result: string, unknownReason: string | null = null) =>
   ({ roleId: 3, result, unknownReason, suspicion: 'NONE' }) as EndpointAccess;
@@ -23,6 +23,11 @@ test('고른 역할의 판정이 없으면 쓸 수 있는 것으로 세지 않�
   const list = [endpoint(access('ALLOWED')), endpoint(access('FORBIDDEN')), endpoint()];
   expect(callState(accessOf(list[2], 3))).toBe('check');
   expect(callableText(list, 3)).toBe('호출 가능 1 / 3');
+});
+
+test('접근 불가 숨기기는 막힌 API만 빼고 확인 필요는 남김', () => {
+  const list = [endpoint(access('ALLOWED')), endpoint(access('UNAUTHORIZED')), endpoint(access('FORBIDDEN')), endpoint(access('UNKNOWN', 'BAD_VALUE')), endpoint()];
+  expect(list.map((e) => isDenied(e, 3))).toEqual([false, true, true, false, false]);
 });
 
 test('로그인에 실패한 역할은 호출 가능 수를 0으로 세지 않음', () => {
