@@ -76,6 +76,24 @@ const screenList = () => ({
   })),
 });
 
+/** 화면 이동 (VIEW-003). 번호는 data.json의 화면. 서로 오가는 이동, 메뉴 이동, 튕긴 이동을 모두 넣음 */
+const edge = (fromScreenId, toScreenId, rest = {}) => ({ fromScreenId, toScreenId, roleIds: [1, 2, 3], viaGlobalMenu: false, isRedirect: false, ...rest });
+const edgeList = () => ({
+  edges: [
+    edge(101, 108),
+    edge(107, 114),
+    edge(114, 107),
+    edge(105, 111),
+    edge(111, 105),
+    edge(108, 113),
+    edge(101, 109, { roleIds: [1] }),
+    edge(110, 112, { roleIds: [1] }),
+    // 아래는 선이 보이면 안 되는 이동
+    ...[102, 104, 105, 106, 107].map((id) => edge(101, id, { viaGlobalMenu: true })),
+    edge(102, 103, { roleIds: [4], isRedirect: true }),
+  ],
+});
+
 /** 붙인 화면 이름. 가짜 서버를 끄면 지워짐 */
 const labels = new Map();
 
@@ -162,8 +180,8 @@ function route(method, url, body) {
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
   if (/^\/crawl-runs\/\d+\/exports\/postman$/.test(pathname)) return { file: postmanFile() };
   // 화면 지도의 데이터는 하나라 어느 실행이든 같은 내용으로 답함
-  const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|endpoints))?$/.exec(pathname) ?? [];
-  if (runId) return part ? { summary, screens: screenList, endpoints: endpointList }[part]() : crawlRunRoute(Number(runId), currentMember());
+  const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|screen-edges|endpoints))?$/.exec(pathname) ?? [];
+  if (runId) return part ? { summary, screens: screenList, 'screen-edges': edgeList, endpoints: endpointList }[part]() : crawlRunRoute(Number(runId), currentMember());
 
   const [, id] = /^\/screens\/(\d+)$/.exec(pathname) ?? [];
   if (id) {
