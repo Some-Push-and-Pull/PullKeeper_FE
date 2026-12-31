@@ -8,12 +8,12 @@ const STEP_CHARS = 50_000;
 export const CODE = 'rounded-md bg-soft px-3.5 py-3 font-mono text-note leading-[1.55] break-all whitespace-pre-wrap';
 
 /** 응답 본문 (4.4.4). 대상 웹에서 온 글이므로 HTML로 그리지 않고 글자로만 표시 */
-export function BodyText({ text }: { text: string }) {
+export function BodyText({ text, isCutJson = false }: { text: string; isCutJson?: boolean }) {
   const [raw, setRaw] = useState(false);
   const [steps, setSteps] = useState(1);
   const [copy, setCopy] = useState('복사');
 
-  const pretty = prettyJson(text);
+  const pretty = prettyJson(text, isCutJson);
   const isRaw = raw || pretty === null;
   const full = isRaw ? text : pretty;
   const shown = full.split('\n', STEP_LINES * steps).join('\n').slice(0, STEP_CHARS * steps);

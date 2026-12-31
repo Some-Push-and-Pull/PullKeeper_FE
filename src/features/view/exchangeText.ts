@@ -111,14 +111,18 @@ export function compareButtons(comparisons: Comparison[], exchanges: Exchange[])
   });
 }
 
-const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g;
+// 앞부분만 저장된 본문은 글자 값의 중간에서 끝날 수 있어, 닫는 따옴표가 없는 마지막 값도 한 덩어리로 찾음
+const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|[{}[\],:]|[^\s{}[\],:"]+/g;
 
-/** JSON이면 줄을 맞춘 글자, 아니면 null. 큰 숫자와 10.0이 바뀌지 않게 값은 원문 그대로 두고 줄만 나눔 */
-export function prettyJson(text: string): string | null {
+/**
+ * JSON이면 줄을 맞춘 글자, 아니면 null. 큰 숫자와 10.0이 바뀌지 않게 값은 원문 그대로 두고 줄만 나눔.
+ * isCut은 앞부분만 저장된 JSON. 끝이 없어 JSON으로 읽을 수 없으므로 첫 글자만 확인
+ */
+export function prettyJson(text: string, isCut = false): string | null {
   try {
     JSON.parse(text);
   } catch {
-    return null;
+    if (!isCut || !/^\s*[{[]/.test(text)) return null;
   }
 
   const tokens = text.match(JSON_TOKEN) ?? [];
@@ -166,6 +170,9 @@ const BODY_TYPE: Record<string, string> = {
 
 /** 글자로 된 응답 형식인지. 본문이 없을 때 파일 응답과 저장된 본문이 지워진 응답을 구분 (4.4.4) */
 export const isTextType = (type: string | null): boolean => /^text\/|[/+]json$/i.test(type?.split(';')[0].trim() ?? '');
+
+/** 앞부분만 저장된 JSON 응답인지 (4.4.4) */
+export const isCutJson = (x: Exchange): boolean => x.resTruncated && /[/+]json$/i.test(x.resContentType?.split(';')[0].trim() ?? '');
 
 /** 요청 본문과 형식. 본문을 보내지 않는 API면 null */
 export function requestBody(x: Exchange): { type: string; text: string } | null {
