@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Failed } from '../../components/States';
 import { ApiResponse } from './ApiResponse';
 import { CODE } from './BodyText';
+import { DataCompare } from './DataCompare';
 import { hasMoreRequests, paramRows, requestBody, type ParamRow } from './exchangeText';
-import { useEndpointDetail, type Endpoint, type EndpointDetail } from './viewApi';
+import { useEndpointComparisons, useEndpointDetail, type Endpoint, type EndpointDetail } from './viewApi';
 import { BLOCK_LABEL } from './viewText';
 
 const NOTE = 'text-note text-muted';
@@ -11,16 +12,23 @@ const NOTE = 'text-note text-muted';
 /** 펼친 줄의 파라미터, 요청 본문, 응답 (4.4.2) */
 export function ApiDetail({ endpoint, roleId }: { endpoint: Endpoint; roleId: number }) {
   const detail = useEndpointDetail(endpoint.endpointId, roleId);
+  const comparison = useEndpointComparisons(endpoint.endpointId, roleId);
 
   if (detail.isPending) return <p role="status" className={NOTE}>불러오는 중</p>;
   if (detail.isError) {
     return <Failed message="요청과 응답을 불러오지 못했습니다." error={detail.error} onRetry={() => detail.refetch()} />;
   }
   // 역할이 바뀌면 고른 요청을 첫 번째로 되돌림
-  return <Exchanges key={roleId} detail={detail.data} addressOnly={endpoint.recordState === 'ADDRESS_ONLY'} />;
+  return <Exchanges key={roleId} detail={detail.data} comparison={comparison} addressOnly={endpoint.recordState === 'ADDRESS_ONLY'} />;
 }
 
-function Exchanges({ detail, addressOnly }: { detail: EndpointDetail; addressOnly: boolean }) {
+interface ExchangesProps {
+  detail: EndpointDetail;
+  comparison: ReturnType<typeof useEndpointComparisons>;
+  addressOnly: boolean;
+}
+
+function Exchanges({ detail, comparison, addressOnly }: ExchangesProps) {
   const [index, setIndex] = useState(0);
   const exchange = detail.exchanges[index];
   const body = exchange && requestBody(exchange);
@@ -56,7 +64,10 @@ function Exchanges({ detail, addressOnly }: { detail: EndpointDetail; addressOnl
       )}
 
       <section>
-        <h3 className="mb-2 font-bold">응답</h3>
+        <div className="mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <h3 className="font-bold">응답</h3>
+          <DataCompare comparison={comparison} exchanges={detail.exchanges} index={index} onPick={setIndex} />
+        </div>
         {exchange?.blockReason ? (
           <p className="rounded-md border border-dashed border-line-strong p-3 text-note">
             보내지 않아 응답이 없습니다. 막은 이유: {BLOCK_LABEL[exchange.blockReason] ?? exchange.blockReason}

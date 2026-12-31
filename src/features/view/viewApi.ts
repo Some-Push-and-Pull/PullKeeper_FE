@@ -154,6 +154,23 @@ export interface EndpointDetail {
   exchanges: Exchange[];
 }
 
+/** 데이터의 주인마다 하나 (VIEW-009). 본인이 맨 앞이고, 남의 데이터만 불렀으면 본인이 없음 */
+export interface Comparison {
+  ownerAccountId: number;
+  ownerAlias: string;
+  isMine: boolean;
+  /** 데이터를 만든 순간을 못 봐 주인을 추정한 것 */
+  isEstimated: boolean;
+  exchange: Exchange;
+}
+
+export interface EndpointComparisons {
+  callerAlias: string | null;
+  comparisons: Comparison[];
+  /** 비교할 것이 없는 이유. 테스트 계정이 하나뿐이거나, 다른 주인의 데이터를 부른 기록이 없음 */
+  emptyReason: 'NO_OTHER_ACCOUNT' | 'NO_RECORD' | null;
+}
+
 // 끝난 실행의 결과는 바뀌지 않으므로 한 번 받은 값을 계속 사용
 const FIXED = { staleTime: Infinity };
 
@@ -238,6 +255,14 @@ export function useScreenDetails(screenIds: number[]) {
   const retry = () => queryClient.refetchQueries({ queryKey: ['screens'], predicate: (q) => q.state.status === 'error' });
   return { ...result, retry };
 }
+
+/** 본인과 다른 계정의 데이터로 부른 결과 (4.4.5). 구조 파악 때 받은 응답만 오고 대상 웹에 새로 보내지 않음 */
+export const useEndpointComparisons = (endpointId: number, roleId: number) =>
+  useQuery({
+    queryKey: ['endpoints', endpointId, roleId, 'comparisons'],
+    queryFn: () => api.get<EndpointComparisons>(`/endpoints/${endpointId}/comparisons?roleId=${roleId}`),
+    ...FIXED,
+  });
 
 /** 펼친 줄의 요청과 응답 (4.4.2). 역할마다 따로 저장해 앞 역할의 응답이 남지 않게 함 */
 export const useEndpointDetail = (endpointId: number, roleId: number) =>
