@@ -116,7 +116,7 @@ const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*(?:"|\\?$)|[{}[\],:]|[^\s{}[\],:"]+/g
 
 /**
  * JSON이면 줄을 맞춘 글자, 아니면 null. 큰 숫자와 10.0이 바뀌지 않게 값은 원문 그대로 두고 줄만 나눔.
- * isCut은 앞부분만 저장된 JSON. 끝이 없어 JSON으로 읽을 수 없으므로 첫 글자만 확인
+ * isCut은 앞부분만 저장된 JSON. 끝이 없어 JSON으로 읽을 수 없으므로 첫 글자와 괄호 짝만 확인
  */
 export function prettyJson(text: string, isCut = false): string | null {
   try {
@@ -126,10 +126,14 @@ export function prettyJson(text: string, isCut = false): string | null {
   }
 
   const tokens = text.match(JSON_TOKEN) ?? [];
-  let depth = 0;
-  const line = () => `\n${'  '.repeat(depth)}`;
   const isOpen = (token?: string) => token === '{' || token === '[';
   const isClose = (token?: string) => token === '}' || token === ']';
+  let depth = 0;
+  // 닫는 괄호가 더 많으면 잘린 JSON이 아니라 잘못된 JSON이므로 Raw로만 표시
+  if (tokens.some((token) => (depth += Number(isOpen(token)) - Number(isClose(token))) < 0)) return null;
+
+  depth = 0;
+  const line = () => `\n${'  '.repeat(depth)}`;
   return tokens
     .map((token, i) => {
       if (token === ':') return ': ';

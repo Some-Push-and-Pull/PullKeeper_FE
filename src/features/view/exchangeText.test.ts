@@ -102,6 +102,7 @@ test('앞부분만 저장된 JSON도 잘린 곳까지 줄을 맞춤', () => {
   expect(prettyJson('{"글":"가, 나: {', true)).toBe('{\n  "글": "가, 나: {');
   expect(prettyJson('["a\\', true)).toBe('[\n  "a\\');
   expect(prettyJson('<html>', true)).toBeNull();
+  expect(prettyJson('{"a":1}]}}[{"b":', true)).toBeNull();
 
   const cut = (resContentType: string | null, resTruncated = true) => isCutJson(exchange({ resContentType, resTruncated }));
   expect(cut('application/json; charset=utf-8')).toBe(true);
