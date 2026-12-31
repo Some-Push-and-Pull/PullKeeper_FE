@@ -142,7 +142,7 @@ const ACCOUNT_HEAD = [
   { label: '일회용', width: '20%' },
 ];
 
-/** 진단에 쓰는 계정. 계정마다 한 줄. 비밀번호는 서버도 주지 않음 (2.2.2) */
+/** 진단에 쓰는 계정. 계정마다 한 줄. 비밀번호는 서버도 주지 않음 (2.2.2). 역할 번호와 계정 번호가 겹칠 수 있어 key를 구분함 */
 function Accounts({ roles }: { roles: Role[] }) {
   return (
     <section className={`${CARD} h-full overflow-hidden`}>
@@ -159,7 +159,7 @@ function Accounts({ roles }: { roles: Role[] }) {
               </tr>
             ))
           ) : (
-            <tr key={r.roleId}>
+            <tr key={`role-${r.roleId}`}>
               <th scope="row" className="break-all">{r.displayName}</th>
               <td colSpan={3}>계정 없음</td>
             </tr>
