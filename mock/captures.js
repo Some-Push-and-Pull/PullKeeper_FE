@@ -12,11 +12,13 @@ export function hasCapture(screen, roleId, access) {
 
 const COLORS = { 1: '#e9eef6', 2: '#e8f1ec', 3: '#faf0d8', 4: '#f1ebf5' };
 
-export const captureImage = (screen, role, access) => `
-<svg xmlns="http://www.w3.org/2000/svg" width="344" height="215" font-family="sans-serif">
-  <rect width="344" height="215" fill="${COLORS[role.roleId]}" />
+/** size가 full이면 원래 크기. 아래로 내려 볼 수 있게 창(1280 × 800)보다 길게 만듦 */
+export const captureImage = (screen, role, access, size) => `
+<svg xmlns="http://www.w3.org/2000/svg" ${size === 'full' ? 'width="1280" height="1600" viewBox="0 0 344 430"' : 'width="344" height="215"'} font-family="sans-serif">
+  <rect width="344" height="430" fill="${COLORS[role.roleId]}" />
   <rect width="344" height="36" fill="#1f2023" />
   <text x="16" y="24" fill="#ffffff" font-size="16">${screen.path}</text>
   <text x="16" y="90" font-size="30" font-weight="bold">${role.displayName}</text>
   <text x="16" y="130" font-size="20">${access === 'DENIED' ? '접근 권한이 없습니다' : '화면 내용'}</text>
+  <text x="16" y="410" font-size="14">사진의 맨 아래</text>
 </svg>`;
