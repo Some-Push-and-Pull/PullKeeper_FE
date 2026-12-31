@@ -15,11 +15,13 @@ interface Props {
   width: string;
   isNaming: boolean;
   onNaming: (isNaming: boolean) => void;
+  /** 사진을 크게 엶 (4.3.2) */
+  onExpand: () => void;
   onClose: () => void;
 }
 
 /** 지도에서 고른 화면의 상세 (4.3.1). 주소, API 수, 진입 여부, 사진, API 표 순서 */
-export function ScreenPanel({ runId, screen, roleId, width, isNaming, onNaming, onClose }: Props) {
+export function ScreenPanel({ runId, screen, roleId, width, isNaming, onNaming, onExpand, onClose }: Props) {
   const state = enterState(screen, roleId);
 
   return (
@@ -46,8 +48,10 @@ export function ScreenPanel({ runId, screen, roleId, width, isNaming, onNaming, 
 
       <ScreenEntry screen={screen} roleId={roleId} />
 
-      {/* TODO: 사진을 누르면 크게 보기 (T52) */}
-      <ScreenPhoto screen={screen} roleId={roleId} isDenied={state === 'denied'} size="detail" />
+      <button type="button" aria-label="화면 크게 보기" title="크게 보기" onClick={onExpand} className="group relative max-w-full self-center rounded-md">
+        <ScreenPhoto screen={screen} roleId={roleId} isDenied={state === 'denied'} size="detail" />
+        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs whitespace-nowrap group-hover:bg-soft">화면 크게 보기</span>
+      </button>
       <ScreenApis runId={runId} screen={screen} roleId={roleId} />
     </section>
   );

@@ -176,7 +176,7 @@ function route(method, url, body) {
     const screen = screens.find((s) => s.screenId === Number(screenId));
     const role = ROLES.find((r) => r.roleId === Number(captureRoleId));
     if (!screen || !role || !hasCapture(screen, role.roleId, screenAccess(screen, role))) return notFound('CAPTURE_NOT_FOUND');
-    return { image: captureImage(screen, role, screenAccess(screen, role)) };
+    return { image: captureImage(screen, role, screenAccess(screen, role), new URL(url, 'http://mock').searchParams.get('size')) };
   }
 
   const [, endpointId] = /^\/endpoints\/(\d+)$/.exec(pathname) ?? [];

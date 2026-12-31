@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Empty, Failed, Loading } from '../../components/States';
 import { layoutScreens } from './layoutScreens';
 import { PANEL_WIDTH, PanelDivider, panelWidth } from './PanelDivider';
+import { PhotoViewer } from './PhotoViewer';
 import { ScreenMap } from './ScreenMap';
 import { ScreenPanel } from './ScreenPanel';
 import { useRole } from './useRole';
@@ -16,12 +17,16 @@ export function MapView({ runId }: { runId: number }) {
   const [width, setWidth] = useState(PANEL_WIDTH);
   /** 이름을 입력하고 있는 화면 번호 */
   const [naming, setNaming] = useState<number | null>(null);
+  /** 크게 보고 있는 화면 번호. 닫으면 지도와 상세에서 이 화면을 고름 */
+  const [viewing, setViewing] = useState<number | null>(null);
 
   if (screens.isPending) return <Loading rows={6} />;
   if (screens.isError) return <Failed message="화면 지도를 불러오지 못했습니다." error={screens.error} onRetry={() => screens.refetch()} />;
   if (!screens.data.length) return <Empty icon="map" title="찾은 화면이 없습니다." note="대상 URL과 계정을 확인하고 다시 실행하세요." />;
 
   const picked = screen === CLOSED ? undefined : pickScreen(screens.data, Number(screen));
+
+  const viewed = screens.data.find((s) => s.screenId === viewing);
 
   const select = (id: number, isNaming = false) => {
     setNaming(isNaming ? id : null);
@@ -37,6 +42,7 @@ export function MapView({ runId }: { runId: number }) {
         selectedId={picked?.screenId ?? null}
         onSelect={(id) => select(id)}
         onRename={(id) => select(id, true)}
+        onExpand={setViewing}
       />
       {picked && (
         <>
@@ -50,9 +56,23 @@ export function MapView({ runId }: { runId: number }) {
             width={panelWidth(width)}
             isNaming={naming === picked.screenId}
             onNaming={(isNaming) => setNaming(isNaming ? picked.screenId : null)}
+            onExpand={() => setViewing(picked.screenId)}
             onClose={() => change({ screen: CLOSED })}
           />
         </>
+      )}
+      {viewed && (
+        <PhotoViewer
+          screens={screens.data}
+          screen={viewed}
+          roleId={roleId}
+          onMove={setViewing}
+          onClose={() => {
+            setViewing(null);
+            // 같은 화면이면 상세에서 쓰던 이름이 지워지지 않게 그대로 둠
+            if (viewed.screenId !== picked?.screenId) select(viewed.screenId);
+          }}
+        />
       )}
     </div>
   );

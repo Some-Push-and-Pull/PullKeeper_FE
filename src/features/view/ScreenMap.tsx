@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { layoutScreens } from './layoutScreens';
 import { CARD_HEIGHT, CARD_WIDTH, MissingCard, ScreenCard } from './ScreenCard';
 import { DeniedTag } from './ViewTag';
@@ -10,6 +11,11 @@ const LEFT = 20;
 const TOP = 42;
 /** 왼쪽 아래 크기 버튼이 맨 아래 카드를 가리지 않게 비워 두는 높이 */
 const BAR = 60;
+/** 고른 카드를 옮길 때 지도 칸의 가장자리에서 띄우는 거리. 위는 열 제목, 아래는 크기 버튼의 자리 */
+const EDGE = { left: 20, right: 20, top: 44, bottom: 64 };
+
+/** 옮길 거리. start는 앞쪽(왼쪽, 위), end는 뒤쪽(오른쪽, 아래) 끝이 벗어난 정도. 이미 보이면 0 */
+const toView = (start: number, end: number) => (start < 0 ? start : Math.min(start, Math.max(0, end)));
 
 interface Props {
   screens: ScreenSummary[];
@@ -17,10 +23,11 @@ interface Props {
   selectedId: number | null;
   onSelect: (screenId: number) => void;
   onRename: (screenId: number) => void;
+  onExpand: (screenId: number) => void;
 }
 
 /** 화면 이동 지도 (4.1). 세그먼트 수로 열을 나눔 */
-export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: Props) {
+export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onExpand }: Props) {
   const placed = layoutScreens(screens);
   const byId = new Map(screens.map((s) => [s.screenId, s]));
   const leftOf = (column: number) => LEFT + (column - 1) * GAP_X;
@@ -32,6 +39,20 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
   };
 
   const map = useMapZoom(size, BAR);
+
+  // 크게 보기에서 넘긴 화면이나, 상세가 열리며 가려진 화면이 지도에 보이게 옮김. 이미 보이면 그대로 둠
+  // scrollIntoView는 페이지까지 움직여서 지도 칸만 옮김
+  useEffect(() => {
+    const box = map.ref.current;
+    const card = box?.querySelector(`[data-screen="${selectedId}"]`);
+    if (!box || !card) return;
+    const view = box.getBoundingClientRect();
+    const { left, right, top, bottom } = card.getBoundingClientRect();
+    box.scrollBy({
+      left: toView(left - view.left - EDGE.left, right - view.left - box.clientWidth + EDGE.right),
+      top: toView(top - view.top - EDGE.top, bottom - view.top - box.clientHeight + EDGE.bottom),
+    });
+  }, [map.ref, selectedId]);
 
   return (
     <section aria-label="화면 이동 지도" className="relative flex min-w-0 flex-1 flex-col">
@@ -56,7 +77,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
             {placed.map((p) => {
               const screen = p.screenId === null ? undefined : byId.get(p.screenId);
               return (
-                <div key={p.routeTemplate} className="absolute" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
+                <div key={p.routeTemplate} data-screen={p.screenId} className="absolute" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
                   {screen ? (
                     <ScreenCard
                       screen={screen}
@@ -64,6 +85,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
                       selected={screen.screenId === selectedId}
                       onSelect={() => onSelect(screen.screenId)}
                       onRename={() => onRename(screen.screenId)}
+                      onExpand={() => onExpand(screen.screenId)}
                     />
                   ) : (
                     <MissingCard routeTemplate={p.routeTemplate} />
