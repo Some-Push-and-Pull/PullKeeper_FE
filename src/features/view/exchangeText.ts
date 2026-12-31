@@ -1,4 +1,4 @@
-import type { EndpointDetail, EndpointParam, Exchange } from './viewApi';
+import type { Comparison, EndpointDetail, EndpointParam, Exchange } from './viewApi';
 import { LOCATION_LABEL, typeText } from './viewText';
 
 /** 저장된 요청에서 파라미터 값과 본문을 뽑는 곳 (4.4.3) */
@@ -93,6 +93,22 @@ export function paramRows({ params, exchanges, pathTemplate }: EndpointDetail, i
 /** 파라미터의 "다른 값"으로 고를 수 없는 요청이 있는지. 본문만 다르거나 똑같은 요청을 여러 번 보낸 경우 */
 export function hasMoreRequests(rows: ParamRow[], index: number, count: number): boolean {
   return new Set([index, ...rows.flatMap((p) => p.others.map((o) => o.index))]).size < count;
+}
+
+export interface CompareButton {
+  key: number;
+  text: string;
+  isEstimated: boolean;
+  /** 누르면 보여 줄 요청. exchanges의 순서 */
+  index: number;
+}
+
+/** 비교 버튼 (4.4.5). 비교에 온 요청은 모두 exchanges에도 있어, 번호로 찾아 파라미터와 응답을 함께 바꿈 */
+export function compareButtons(comparisons: Comparison[], exchanges: Exchange[]): CompareButton[] {
+  return comparisons.flatMap((c) => {
+    const index = exchanges.findIndex((x) => x.exchangeId === c.exchange.exchangeId);
+    return index < 0 ? [] : [{ key: c.ownerAccountId, text: `${c.ownerAlias}의 데이터`, isEstimated: c.isEstimated, index }];
+  });
 }
 
 const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g;

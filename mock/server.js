@@ -1,6 +1,6 @@
 import { captureImage, hasCapture } from './captures.js';
 import { crawlRoute, crawlRunRoute } from './crawlRuns.js';
-import { endpointDetail } from './endpointDetail.js';
+import { endpointComparisons, endpointDetail } from './endpointDetail.js';
 import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
 import { authRoute, currentMember } from './auth.js';
@@ -228,14 +228,15 @@ function route(method, url, body) {
     return { image: captureImage(screen, role, screenAccess(screen, role), new URL(url, 'http://mock').searchParams.get('size')) };
   }
 
-  const [, endpointId] = /^\/endpoints\/(\d+)$/.exec(pathname) ?? [];
+  const [, endpointId, comparing] = /^\/endpoints\/(\d+)(\/comparisons)?$/.exec(pathname) ?? [];
   if (endpointId) {
     const roleId = new URL(url, 'http://mock').searchParams.get('roleId');
     if (!roleId) return { status: 400, error: { code: 'VALIDATION_ERROR', message: 'roleId가 필요합니다.' } };
     const endpoint = endpoints.find((e) => e.endpointId === Number(endpointId));
     if (!endpoint) return notFound('ENDPOINT_NOT_FOUND');
     const role = ROLES.find((r) => r.roleId === Number(roleId));
-    return role ? endpointDetail(endpoint, role, access(endpoint, role), HOST) : notFound('ROLE_NOT_FOUND');
+    if (!role) return notFound('ROLE_NOT_FOUND');
+    return (comparing ? endpointComparisons : endpointDetail)(endpoint, role, access(endpoint, role), HOST);
   }
   return notFound('NOT_FOUND');
 }
