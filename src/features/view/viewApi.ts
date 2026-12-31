@@ -52,6 +52,17 @@ export interface ScreenSummary {
   views: ScreenView[];
 }
 
+/** 화면 이동 하나 (VIEW-003). 출발, 도착, 메뉴 여부, 리다이렉트 여부가 같으면 하나로 합쳐져 옴 */
+export interface ScreenEdge {
+  fromScreenId: number;
+  toScreenId: number;
+  /** 이 이동을 기록한 역할 */
+  roleIds: number[];
+  viaGlobalMenu: boolean;
+  /** 로그인 화면이나 권한 없음 화면으로 넘어간 것 */
+  isRedirect: boolean;
+}
+
 export interface ScreenEndpoint {
   endpointId: number;
   isCommon: boolean;
@@ -159,6 +170,14 @@ export const useScreens = (runId: number) =>
   useQuery({
     queryKey: ['crawl-runs', runId, 'screens'],
     queryFn: () => api.get<{ screens: ScreenSummary[] }>(`/crawl-runs/${runId}/screens`).then((d) => d.screens),
+  });
+
+/** 화면 이동 선 (4.1.3). 메뉴 이동도 함께 오고, 선에서 빼는 것은 toLines가 맡음 */
+export const useScreenEdges = (runId: number) =>
+  useQuery({
+    queryKey: ['crawl-runs', runId, 'screen-edges'],
+    queryFn: () => api.get<{ edges: ScreenEdge[] }>(`/crawl-runs/${runId}/screen-edges`).then((d) => d.edges),
+    ...FIXED,
   });
 
 /** 화면 이름 붙이기 (4.1.5). 빈 이름을 보내면 지워짐 */

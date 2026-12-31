@@ -1,7 +1,7 @@
 import { Icon } from '../../components/Icon';
 import { NamedTag } from './NamedTag';
 import { ScreenPhoto } from './ScreenPhoto';
-import { EnterTag } from './ViewTag';
+import { EnterTag, LockIcon } from './ViewTag';
 import type { ScreenSummary } from './viewApi';
 import { apiCountText, enterState } from './viewText';
 
@@ -48,7 +48,8 @@ export function ScreenCard({ screen, roleId, selected, onSelect, onRename, onExp
         </span>
         <span className="flex min-h-[18px] w-full items-center justify-between gap-1 text-xs">
           <span className="whitespace-nowrap">{apiCountText(screen, roleId)}</span>
-          {state !== 'open' && <EnterTag state={state} />}
+          {state === 'denied' && <LockIcon size={14} label="접근 불가" />}
+          {state === 'check' && <EnterTag state={state} />}
         </span>
       </button>
       <div className="absolute top-2.5 right-[7px] flex gap-1">
