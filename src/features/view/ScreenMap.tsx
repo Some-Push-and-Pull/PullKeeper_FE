@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { layoutScreens } from './layoutScreens';
 import { CARD_HEIGHT, CARD_WIDTH, MissingCard, ScreenCard } from './ScreenCard';
 import { DeniedTag } from './ViewTag';
@@ -17,10 +18,11 @@ interface Props {
   selectedId: number | null;
   onSelect: (screenId: number) => void;
   onRename: (screenId: number) => void;
+  onExpand: (screenId: number) => void;
 }
 
 /** 화면 이동 지도 (4.1). 세그먼트 수로 열을 나눔 */
-export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: Props) {
+export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename, onExpand }: Props) {
   const placed = layoutScreens(screens);
   const byId = new Map(screens.map((s) => [s.screenId, s]));
   const leftOf = (column: number) => LEFT + (column - 1) * GAP_X;
@@ -32,6 +34,11 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
   };
 
   const map = useMapZoom(size, BAR);
+
+  // 크게 보기에서 넘긴 화면이나, 상세가 열리며 가려진 화면이 지도에 보이게 옮김. 이미 보이면 그대로 둠
+  useEffect(() => {
+    map.ref.current?.querySelector(`[data-screen="${selectedId}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [map.ref, selectedId]);
 
   return (
     <section aria-label="화면 이동 지도" className="relative flex min-w-0 flex-1 flex-col">
@@ -56,7 +63,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
             {placed.map((p) => {
               const screen = p.screenId === null ? undefined : byId.get(p.screenId);
               return (
-                <div key={p.routeTemplate} className="absolute" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
+                <div key={p.routeTemplate} data-screen={p.screenId} className="absolute scroll-mx-5 scroll-mt-11 scroll-mb-16" style={{ left: leftOf(p.column), top: TOP + p.row * GAP_Y, width: CARD_WIDTH }}>
                   {screen ? (
                     <ScreenCard
                       screen={screen}
@@ -64,6 +71,7 @@ export function ScreenMap({ screens, roleId, selectedId, onSelect, onRename }: P
                       selected={screen.screenId === selectedId}
                       onSelect={() => onSelect(screen.screenId)}
                       onRename={() => onRename(screen.screenId)}
+                      onExpand={() => onExpand(screen.screenId)}
                     />
                   ) : (
                     <MissingCard routeTemplate={p.routeTemplate} />

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useCapture, type ScreenSummary } from './viewApi';
 import { captureState } from './viewText';
 
@@ -10,7 +10,7 @@ interface Props {
   size?: keyof typeof SIZE;
 }
 
-const SIZE = { card: 'h-[108px] w-full', detail: 'h-[240px] w-[460px] max-w-full self-center' };
+const SIZE = { card: 'h-[108px] w-full', detail: 'h-[240px] w-[460px] max-w-full' };
 
 /** 고른 역할로 찍은 화면 사진 (4.1.4). 없으면 다른 역할의 사진 대신 안내 문구 표시 */
 export function ScreenPhoto({ screen, roleId, isDenied, size = 'card' }: Props) {
@@ -24,12 +24,22 @@ export function ScreenPhoto({ screen, roleId, isDenied, size = 'card' }: Props) 
       {state === 'missed' && '방문 기록 없음'}
       {(state === 'check' || isError) && '확인 필요'}
       {/* key: 역할을 바꿨을 때 앞 역할의 사진이 잠깐 남지 않게 함 */}
-      {state === 'ready' && photo && <Photo key={roleId} photo={photo} isDenied={isDenied} />}
+      {state === 'ready' && photo && <Photo key={roleId} photo={photo} broken="확인 필요" className={`size-full object-cover object-top ${isDenied ? 'opacity-45 grayscale' : ''}`} />}
     </span>
   );
 }
 
-function Photo({ photo, isDenied }: { photo: Blob; isDenied: boolean }) {
+interface PhotoProps {
+  photo: Blob;
+  /** 바로 옆에 주소가 있으면 비움 */
+  alt?: string;
+  className: string;
+  /** 받은 파일이 깨져 있을 때 사진 대신 표시 */
+  broken: ReactNode;
+}
+
+/** 받은 사진 파일. 지도, 상세, 크게 보기가 함께 씀 */
+export function Photo({ photo, alt = '', className, broken }: PhotoProps) {
   const img = useRef<HTMLImageElement>(null);
   const [isBroken, setIsBroken] = useState(false);
 
@@ -39,19 +49,10 @@ function Photo({ photo, isDenied }: { photo: Blob; isDenied: boolean }) {
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
-  // 받은 파일이 깨져 있으면 사진을 받지 못한 것과 같게 표시
-  if (isBroken) return '확인 필요';
+  if (isBroken) return broken;
 
-  // 바로 아래에 주소가 있어 alt는 비움. 끌면 지도 대신 사진이 끌리지 않게 함
-  return (
-    <img
-      ref={img}
-      alt=""
-      draggable={false}
-      onError={() => setIsBroken(true)}
-      className={`size-full object-cover object-top ${isDenied ? 'opacity-45 grayscale' : ''}`}
-    />
-  );
+  // 끌면 지도 대신 사진이 끌리지 않게 함
+  return <img ref={img} alt={alt} draggable={false} onError={() => setIsBroken(true)} className={className} />;
 }
 
 /** 지도에서 한 번이라도 보였는지. 보이는 카드의 사진부터 받는 데 사용 */

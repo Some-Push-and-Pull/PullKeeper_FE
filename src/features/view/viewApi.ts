@@ -186,14 +186,15 @@ export const useScreenDetail = (screenId: number) =>
     ...FIXED,
   });
 
-/** 지도용 작은 화면 사진 (4.1.4). 역할마다 따로 기억해 다시 고를 때 또 받지 않음 */
-export const useCapture = (screenId: number, roleId: number, enabled: boolean) =>
+/** 화면 사진 (4.1.4, 4.3.2). 역할마다 따로 기억해 다시 고를 때 또 받지 않음. thumb은 지도용, full은 크게 보기용 */
+export const useCapture = (screenId: number, roleId: number, enabled: boolean, size: 'thumb' | 'full' = 'thumb') =>
   useQuery({
     // 토큰이 있어야 받을 수 있어 img의 주소로 바로 쓰지 않고 파일로 받음
-    queryKey: ['captures', screenId, roleId],
-    queryFn: async () => (await send('GET', `/screens/${screenId}/captures/${roleId}?size=thumb`)).blob(),
+    queryKey: ['captures', screenId, roleId, size],
+    queryFn: async () => (await send('GET', `/screens/${screenId}/captures/${roleId}?size=${size}`)).blob(),
     enabled,
-    gcTime: Infinity,
+    // 원래 크기는 커서 쓰지 않으면 5분 뒤 지워지는 기본값을 따름
+    gcTime: size === 'thumb' ? Infinity : undefined,
     ...FIXED,
   });
 
