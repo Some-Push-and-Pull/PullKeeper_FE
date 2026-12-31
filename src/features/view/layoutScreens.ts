@@ -18,8 +18,8 @@ const same = (path: string) => split(path).map((s) => (s.startsWith('{') ? '{}' 
 const parent = (path: string) => `/${split(path).slice(0, -1).join('/')}`;
 const toSortKey = (path: string) => split(path).map((s) => s.replace(/^\{(.+)\}$/, '~$1')).join('/');
 
-// localeCompare는 변수(~)를 글자보다 앞에 놓아 쓰지 않음
-const bySortKey = (a: { sortKey: string }, b: { sortKey: string }) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0);
+/** 주소 순서. localeCompare는 변수(~)를 글자보다 앞에 놓아 쓰지 않음 */
+export const bySortKey = (a: { sortKey: string }, b: { sortKey: string }) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0);
 
 /** 화면마다 놓을 열과 줄 계산 (4.1.1, 4.1.2). 부모가 없는 3단계 이상 주소는 빈 카드(screenId null)를 함께 반환 */
 export function layoutScreens(screens: LayoutInput[]): Placed[] {
