@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { buttonClass, iconButtonClass } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { Photo } from './ScreenPhoto';
@@ -23,7 +23,8 @@ export function PhotoViewer({ screens, screen, roleId, onMove, onClose }: Props)
   const step = (by: 1 | -1) => onMove(moveScreen(ordered, screen.screenId, by).screenId);
 
   // showModal이 초점 가두기와 Esc로 닫기, 뒤쪽 지도의 조작 막기를 맡음
-  useEffect(() => {
+  // useEffect는 창이 사라진 뒤에 close를 불러 초점이 누른 버튼으로 돌아가지 않음
+  useLayoutEffect(() => {
     const box = dialog.current!;
     box.showModal();
     // 열자마자 위아래 방향키로 긴 사진을 내려 볼 수 있게 함
