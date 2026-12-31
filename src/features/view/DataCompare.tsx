@@ -31,6 +31,8 @@ export function DataCompare({ comparison: { data, isError }, exchanges, index, o
           {b.isEstimated && <span className="text-xs text-muted">추정</span>}
         </span>
       ))}
+      {/* 한 역할에 계정이 둘이면 같은 주소도 보낸 계정에 따라 응답이 다름 */}
+      {exchanges[index]?.accountAlias && <span className="self-center text-muted">보낸 계정: {exchanges[index].accountAlias}</span>}
     </div>
   );
 }
