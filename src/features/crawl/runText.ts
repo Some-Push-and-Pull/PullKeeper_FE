@@ -24,6 +24,12 @@ export function minutes(seconds: number): string {
 /** 시작부터 끝까지 걸린 시간 */
 export const duration = (startedAt: string, finishedAt: string) => minutes((Date.parse(finishedAt) - Date.parse(startedAt)) / 1000);
 
+/** 대기 중인 실행의 안내 (2.4.2). 0이면 다음 차례이고, 순서를 받기 전에는 수를 적지 않음 */
+export function queueText(ahead?: number | null): string {
+  if (ahead) return `앞에 ${ahead}개 실행이 있습니다. 앞 실행이 끝나면 자동으로 시작합니다.`;
+  return `${ahead === 0 ? '다음 차례입니다. ' : ''}차례가 되면 자동으로 시작합니다.`;
+}
+
 /** 실행 번호 옆에 적는 시각. 끝난 실행은 시작부터 끝까지, 도는 실행은 지난 시간을 적음 */
 export function runTime({ createdAt, startedAt, finishedAt }: Pick<CrawlRun, 'createdAt' | 'startedAt' | 'finishedAt'>, elapsedSec?: number): string {
   if (!startedAt) return `시작 누름 ${createdAt.slice(11, 16)}`;

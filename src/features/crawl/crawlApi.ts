@@ -23,6 +23,8 @@ export interface CrawlRun {
 export type Phase = 'fingerprint' | 'discover' | 'crawl' | 'disposable' | 'normalize' | 'replay' | 'destructive' | 'report';
 
 export interface CrawlRunDetail extends Pick<CrawlRun, 'crawlRunId' | 'status' | 'mode' | 'createdAt' | 'startedAt' | 'finishedAt' | 'errorMessage'> {
+  /** 앞에서 기다리는 실행 수. 0이면 다음 차례이고, 대기 중이 아니면 null */
+  queuePosition: number | null;
   /** 엔진이 첫 진행 상황을 적기 전에는 null */
   progress: {
     phase: Phase;
