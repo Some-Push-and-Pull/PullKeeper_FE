@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { json } from 'node:stream/consumers';
 import { authRoute, currentMember } from './auth.js';
 import { projectRoute } from './projects.js';
+import { xlsx } from './xlsx.js';
 
 /** 개발용 가짜 서버. `npm run dev:mock`에서만 동작하고 빌드에는 미포함. 응답 모양은 개발 명세서 v8.3과 동일 */
 
@@ -160,11 +161,40 @@ const endpointList = () => ({
 /** Postman 파일 (VIEW-012). 폴더와 예시 응답 없이 모든 API의 메서드와 주소만 넣음 */
 const postmanFile = () => ({
   name: 'PushMe 진단_Postman_20261228_1000.json',
+  type: 'application/json',
   content: JSON.stringify({
     info: { name: 'PushMe 진단', schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json' },
     item: endpoints.map((e) => ({ name: `${e.method} ${e.path}`, request: { method: e.method, url: `{{baseUrl}}${e.path.replace(/\{(\w+)\}/g, ':$1')}` } })),
     variable: [{ key: 'baseUrl', value: `https://${HOST}` }],
   }),
+});
+
+const ACCESS_TEXT = { ALLOWED: '가능', UNAUTHORIZED: '불가 (401)', FORBIDDEN: '불가 (403)', UNKNOWN: '확인 필요 (보내지 않음)' };
+const SOURCE_TEXT = { BROWSER: '화면', PROBE: '탐침', API_DOC: '공개 문서', MANUAL: '수동 기록', KATANA: 'katana' };
+
+/** 붙인 이름이 있으면 "문서 목록 (/documents)" */
+function screenText(screenId) {
+  const { path } = screens.find((s) => s.screenId === screenId);
+  return labels.has(path) ? `${labels.get(path)} (${path})` : path;
+}
+
+/** API 목록 엑셀 (VIEW-011). 칸과 문구는 서버가 만드는 파일과 동일 (4.5.1) */
+const endpointFile = () => ({
+  name: 'PushMe 진단_API목록_20261228_1000.xlsx',
+  type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  content: xlsx('API 목록', [10, 26, 50, ...ROLES.map(() => 26), 50, 26], [
+    ['메서드', '호스트', '주소', ...ROLES.map((r) => r.displayName), '부르는 화면', '수집 출처'],
+    ...endpointList()
+      .endpoints.sort((a, b) => (a.sortKey < b.sortKey ? -1 : 1))
+      .map((e) => [
+        e.method,
+        e.host,
+        e.pathTemplate,
+        ...e.access.map((a) => ACCESS_TEXT[a.result]),
+        e.screenIds.map(screenText).join(', '),
+        e.sources.map((s) => SOURCE_TEXT[s]).join(', '),
+      ]),
+  ]),
 });
 
 const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 없습니다.' } });
@@ -178,6 +208,7 @@ function route(method, url, body) {
   if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
   if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
+  if (/^\/crawl-runs\/\d+\/exports\/endpoints$/.test(pathname)) return { file: endpointFile() };
   if (/^\/crawl-runs\/\d+\/exports\/postman$/.test(pathname)) return { file: postmanFile() };
   // 화면 지도의 데이터는 하나라 어느 실행이든 같은 내용으로 답함
   const [, runId, part] = /^\/crawl-runs\/(\d+)(?:\/(summary|screens|screen-edges|endpoints))?$/.exec(pathname) ?? [];
@@ -223,7 +254,7 @@ export function mockServer() {
           return;
         }
         if (result?.file) {
-          res.setHeader('Content-Type', 'application/json');
+          res.setHeader('Content-Type', result.file.type);
           res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(result.file.name)}`);
           res.end(result.file.content);
           return;
