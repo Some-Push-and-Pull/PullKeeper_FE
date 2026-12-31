@@ -108,7 +108,7 @@ function Folders({ runId, endpoints }: { runId: number; endpoints: Endpoint[] })
         </select>
         <HideDenied />
         <p role="status" className="text-note">
-          {callableText(endpoints, roleId)}{filtering && `, 찾은 API ${shown.length}개`}
+          {callableText(endpoints, roleId)}{filtering && `, 찾은 API ${found.length}개`}
         </p>
       </div>
 
