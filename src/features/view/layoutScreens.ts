@@ -13,8 +13,8 @@ export interface Placed {
 }
 
 const split = (path: string) => path.split('/').filter(Boolean);
-/** 변수 이름이 달라도 같은 주소로 봄. 예: /polls/{id}와 /polls/{pollId} */
-const same = (path: string) => split(path).map((s) => (s.startsWith('{') ? '{}' : s)).join('/');
+/** 부모를 찾을 때만 쓰는 비교. 변수 이름이나 대소문자가 달라도 같은 주소로 봄. 예: /board/NOTICE/{id}의 부모는 /board/notice */
+const same = (path: string) => split(path).map((s) => (s.startsWith('{') ? '{}' : s.toLowerCase())).join('/');
 const parent = (path: string) => `/${split(path).slice(0, -1).join('/')}`;
 const toSortKey = (path: string) => split(path).map((s) => s.replace(/^\{(.+)\}$/, '~$1')).join('/');
 
