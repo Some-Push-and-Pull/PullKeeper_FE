@@ -11,6 +11,13 @@ const DENIED = {
 };
 const ALIAS = { 1: '관리자 A', 2: '팀장 A', 3: '사원 A' };
 
+/** 역할마다 요청을 보낸 계정과, 비교할 데이터의 주인 (4.4.5) */
+const OWNERS = {
+  1: [{ id: 11, alias: '관리자 A' }, { id: 31, alias: '사원 A' }],
+  2: [{ id: 21, alias: '팀장 A' }, { id: 31, alias: '사원 A' }],
+  3: [{ id: 31, alias: '사원 A' }, { id: 32, alias: '사원 B' }],
+};
+
 const valueType = (value) => (value !== '' && !Number.isNaN(Number(value)) ? 'number' : 'string');
 
 /** 주소 틀의 변수와 실제 값. 예: /documents/{id}와 /documents/42 → [['id', '42', 2]] */
@@ -78,13 +85,21 @@ export function endpointDetail(endpoint, role, access, host) {
   // 첫 번째는 예시 값, 나머지는 같은 API를 다른 값이나 다른 본문으로 부른 요청
   const calls = [{ path: example, sample }];
   for (const [name, , i] of vars) {
-    for (const other of sample.others?.[name] ?? []) calls.push({ path: example.split('/').with(i, other).join('/'), sample });
+    for (const other of sample.others?.[name] ?? []) {
+      // 다른 계정의 데이터를 부른 요청. 막는 API면 관리자만 볼 수 있음
+      const theirs = other === sample.compare?.value ? sample.compare : null;
+      calls.push({
+        path: example.split('/').with(i, other).join('/'),
+        sample: theirs ? { ...sample, resJson: theirs.resJson } : sample,
+        refused: theirs?.isRefused && role.roleId !== 1 ? DENIED.FORBIDDEN : undefined,
+      });
+    }
   }
   for (const body of sample.otherBodies ?? []) {
     calls.push({ path: example, sample: { ...sample, reqJson: { ...sample.reqJson, ...body }, resJson: { ...sample.resJson, ...body } } });
   }
 
-  const exchange = ({ path, sample }, index) => ({
+  const exchange = ({ path, sample, refused = denied }, index) => ({
     exchangeId: endpointId * 100 + role.roleId * 10 + index,
     kind: denied ? 'CROSS_REPLAY' : 'CRAWLED',
     accountAlias: ALIAS[role.roleId] ?? null,
@@ -102,11 +117,30 @@ export function endpointDetail(endpoint, role, access, host) {
       : sample.reqMultipart
         ? multipart(sample.reqMultipart)
         : null,
-    ...(blocked && !denied ? NO_RESPONSE : response(sample, denied, path)),
-    timeMs: blocked && !denied ? null : denied ? 14 : 46,
+    ...(blocked && !denied ? NO_RESPONSE : response(sample, refused, path)),
+    timeMs: blocked && !denied ? null : refused ? 14 : 46,
     blockReason: blocked && !denied ? 'DANGEROUS' : null,
     recordedAt: `2026-12-28T10:0${role.roleId}:00`,
   });
 
   return { endpointId, method, host, pathTemplate, params: params(vars, sample), access, exchanges: addressOnly ? [] : calls.map(exchange) };
+}
+
+/** 본인과 타인 데이터로 부른 결과 비교 (VIEW-009). exchanges.json에 compare가 있는 API만 비교할 것이 있음 */
+export function endpointComparisons(endpoint, role, access, host) {
+  const compare = samples[endpoint.endpointId]?.compare;
+  const empty = (emptyReason) => ({ callerAlias: null, comparisons: [], emptyReason });
+  // 실제로는 실행 전체가 같은 값. 안내를 볼 수 있게 API 하나에만 넣음
+  if (compare?.isOnlyAccount) return empty('NO_OTHER_ACCOUNT');
+  if (!compare || !OWNERS[role.roleId]) return empty('NO_RECORD');
+
+  const [caller, other] = OWNERS[role.roleId];
+  const { exchanges } = endpointDetail(endpoint, role, access, host);
+  const theirs = exchanges.find((x) => x.url.split(/[/?]/).includes(compare.value));
+  const row = (owner, isEstimated, exchange) => ({ ownerAccountId: owner.id, ownerAlias: owner.alias, isMine: owner === caller, isEstimated, exchange });
+  return {
+    callerAlias: caller.alias,
+    comparisons: [...(compare.hasNoMine ? [] : [row(caller, false, exchanges[0])]), row(other, !!compare.isEstimated, theirs)],
+    emptyReason: null,
+  };
 }
