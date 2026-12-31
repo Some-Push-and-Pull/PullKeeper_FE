@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon';
 import { useRoles, type RunMode } from '../project/projectApi';
 import { RunBadge } from '../project/RunBadge';
 import { isActive, useCrawlRun, type CrawlRun, type CrawlRunDetail, type Phase } from './crawlApi';
-import { PHASES, runTime } from './runText';
+import { PHASES, queueText, runTime } from './runText';
 
 /** 가장 최근 실행의 진행 상황 (2.4.3). run은 실행 기록의 맨 위 줄 */
 export function RunProgress({ projectId, run, isCurrent, onRestart }: { projectId: number; run: CrawlRun; isCurrent: boolean; onRestart: () => void }) {
@@ -22,7 +22,7 @@ export function RunProgress({ projectId, run, isCurrent, onRestart }: { projectI
         <span className="text-note text-muted">{runTime(detail.data ?? run, progress?.elapsedSec)}</span>
       </div>
 
-      {status === 'QUEUED' && <p>차례가 되면 자동으로 시작합니다.</p>}
+      {status === 'QUEUED' && <p>{queueText(detail.data?.queuePosition)}</p>}
       {status === 'RUNNING' && detail.data && (progress ? (
         <>
           <Phases phase={progress.phase} mode={run.mode} />

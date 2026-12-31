@@ -1,6 +1,6 @@
 import { findProject } from './projects.js';
 
-/** 가짜 서버의 구조 파악 실행. 새로 시작한 실행은 약 40초 동안 대기, 진행 중, 완료로 바뀌고, 서버를 끄면 사라짐 */
+/** 가짜 서버의 구조 파악 실행. 새로 시작한 실행은 한 번에 하나씩 약 40초 동안 대기, 진행 중, 완료로 바뀌고, 서버를 끄면 사라짐 */
 
 const run = (crawlRunId, status, startedAt, finishedAt, rest) => ({
   crawlRunId,
@@ -34,6 +34,8 @@ const runs = new Map([
   ],
 ]);
 let lastId = 12;
+// 끝나지 않은 실행을 시작한 순서로 둠. 서버처럼 모든 프로젝트가 한 줄에 서고 맨 앞의 하나만 진행함
+const queue = [];
 
 const PHASES = ['fingerprint', 'discover', 'crawl', 'crawl', 'disposable', 'normalize', 'replay', 'destructive', 'report'];
 const QUEUED_MS = 4000;
@@ -43,12 +45,11 @@ const PHASE_MS = 4000;
 /** 한국 시각을 서버와 같은 모양으로 만듦 */
 const koreanTime = (ms) => new Date(ms + 9 * 60 * 60 * 1000).toISOString().slice(0, 19);
 
-/** 시작을 누른 뒤 지난 시간만큼 실행을 진행시킴. fail로 시작하는 호스트는 세 번째 단계에서 실패함 */
-function advance(project, item) {
-  if (!item.requestedAt || ['DONE', 'FAILED'].includes(item.status)) return;
-  const passed = Date.now() - item.requestedAt;
+/** 차례가 온 뒤 지난 시간만큼 실행을 진행시킴. fail로 시작하는 호스트는 세 번째 단계에서 실패함 */
+function advance({ project, item, turnAt }) {
+  const passed = Date.now() - turnAt;
   if (passed < QUEUED_MS) return;
-  const startedMs = item.requestedAt + QUEUED_MS;
+  const startedMs = turnAt + QUEUED_MS;
   item.status = 'RUNNING';
   item.startedAt = koreanTime(startedMs);
   if (passed < READY_MS) return;
@@ -75,12 +76,24 @@ function advance(project, item) {
   }
 }
 
-/** 프로젝트의 실행 기록. 부를 때마다 진행시킴 */
+/** 맨 앞의 실행을 진행시키고, 끝났으면 다음 실행에 차례를 넘김 */
+function advanceQueue() {
+  if (!queue.length) return;
+  advance(queue[0]);
+  const { project, item } = queue[0];
+  project.latestRun.status = item.status;
+  if (!['DONE', 'FAILED'].includes(item.status)) return;
+  queue.shift();
+  if (queue.length) queue[0].turnAt = Date.now();
+}
+
+/** 서버처럼 앞에서 기다리는 실행만 셈. 진행 중인 실행은 세지 않음 */
+const queuePosition = (item) => queue.filter((q) => q.item.status === 'QUEUED' && q.item.crawlRunId < item.crawlRunId).length;
+
+/** 프로젝트의 실행 기록. 부를 때마다 대기열을 진행시킴 */
 function runsOf(project) {
-  const mine = runs.get(project.projectId) ?? [];
-  for (const item of mine) advance(project, item);
-  if (mine.length) project.latestRun = { crawlRunId: mine[0].crawlRunId, status: mine[0].status, createdAt: mine[0].createdAt };
-  return mine;
+  advanceQueue();
+  return runs.get(project.projectId) ?? [];
 }
 
 const fail = (status, code, message) => ({ status, error: { code, message } });
@@ -95,9 +108,11 @@ function start(project, { mode, confirmedTargetUrl }) {
   if (mine.some((r) => ['QUEUED', 'RUNNING'].includes(r.status))) return fail(409, 'RUN_ALREADY_ACTIVE', '이미 진행 중인 구조 파악이 있습니다.');
 
   lastId += 1;
-  const requestedAt = Date.now();
-  const createdAt = koreanTime(requestedAt);
-  runs.set(project.projectId, [run(lastId, 'QUEUED', null, null, { mode, createdAt, requestedAt, requestedBy: project.owner }), ...mine]);
+  const turnAt = Date.now();
+  const createdAt = koreanTime(turnAt);
+  const item = run(lastId, 'QUEUED', null, null, { mode, createdAt, requestedBy: project.owner });
+  runs.set(project.projectId, [item, ...mine]);
+  queue.push({ project, item, turnAt });
   project.latestRun = { crawlRunId: lastId, status: 'QUEUED', createdAt };
   return project.latestRun;
 }
@@ -122,7 +137,7 @@ export function crawlRoute(method, pathname, body, me) {
       }),
     };
   }
-  return method === 'POST' ? start(project, body) : { runs: runsOf(project).map(({ requestedAt, progress, blockedHosts, ...item }) => item) };
+  return method === 'POST' ? start(project, body) : { runs: runsOf(project).map(({ progress, blockedHosts, ...item }) => item) };
 }
 
 /** 실행 하나의 상태와 진행 상황 (CRAWL-003) */
@@ -131,8 +146,8 @@ export function crawlRunRoute(runId, me) {
     const project = findProject(me, projectId);
     const item = project && runsOf(project).find((r) => r.crawlRunId === runId);
     if (item) {
-      const { requestedAt, requestedBy, screenTotal, endpointTotal, progress = null, blockedHosts = [], ...detail } = item;
-      return { ...detail, projectId, queuePosition: item.status === 'QUEUED' ? 0 : null, progress, blockedHosts };
+      const { requestedBy, screenTotal, endpointTotal, progress = null, blockedHosts = [], ...detail } = item;
+      return { ...detail, projectId, queuePosition: item.status === 'QUEUED' ? queuePosition(item) : null, progress, blockedHosts };
     }
   }
   return fail(404, 'RUN_NOT_FOUND', '실행을 찾을 수 없습니다.');
