@@ -201,13 +201,14 @@ const notFound = (code) => ({ status: 404, error: { code, message: '찾을 수 �
 
 function route(method, url, body) {
   const { pathname } = new URL(url, 'http://mock');
-  if (method === 'POST' ? /^\/projects\/\d+\/crawl-runs$/.test(pathname) : method === 'GET' && /^\/projects\/\d+\/(crawl-runs|roles)$/.test(pathname)) {
+  const savingRoles = method === 'PUT' && /^\/projects\/\d+\/roles$/.test(pathname);
+  if (savingRoles || (method === 'POST' ? /^\/projects\/\d+\/crawl-runs$/.test(pathname) : method === 'GET' && /^\/projects\/\d+\/(crawl-runs|roles)$/.test(pathname))) {
     return crawlRoute(method, pathname, body, currentMember());
   }
   const saving = method === 'POST' && pathname === '/projects';
-  if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
+  if (saving || (method === 'GET' && /^\/projects(\/\d+)?$/.test(pathname)) || (['PATCH', 'DELETE'].includes(method) && /^\/projects\/\d+$/.test(pathname))) return projectRoute(method, pathname, body, currentMember());
   if (method === 'PUT' && /^\/projects\/\d+\/screen-labels$/.test(pathname)) return saveLabel(body);
-  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 생성, 화면 이름 저장만 됩니다.' } };
+  if (method !== 'GET') return { status: 501, error: { code: 'MOCK_ONLY', message: '가짜 서버에서는 조회, 프로젝트 저장과 삭제, 화면 이름 저장만 됩니다.' } };
   if (/^\/crawl-runs\/\d+\/exports\/endpoints$/.test(pathname)) return { file: endpointFile() };
   if (/^\/crawl-runs\/\d+\/exports\/postman$/.test(pathname)) return { file: postmanFile() };
   const [, diffRunId] = /^\/crawl-runs\/(\d+)\/diff$/.exec(pathname) ?? [];

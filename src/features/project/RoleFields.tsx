@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type InputHTMLAttributes, type KeyboardEvent } from 'react';
 import { Button, iconButtonClass } from '../../components/Button';
 import { inputClass } from '../../components/Field';
-import { ACCOUNT_FIELDS, accountError, newAccount, newRole, type AccountForm, type FormErrors, type RoleForm } from './projectForm';
+import { ACCOUNT_FIELDS, accountError, hasSavedPassword, newAccount, newRole, type AccountForm, type FormErrors, type RoleForm } from './projectForm';
 
 interface Props {
   roles: RoleForm[];
@@ -199,7 +199,7 @@ function AccountRow({ account, at, errors, onChange, onRemove }: {
             type={field === 'password' ? 'password' : 'text'}
             autoComplete={field === 'password' ? 'new-password' : 'off'}
             aria-label={label}
-            placeholder={placeholder}
+            placeholder={field === 'password' && hasSavedPassword(account) ? '저장됨' : placeholder}
             maxLength={maxLength}
             value={account[field]}
             onChange={(e) => onChange({ [field]: e.target.value }, `${at}.${field}`)}

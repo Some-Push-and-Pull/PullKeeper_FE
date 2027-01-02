@@ -1,14 +1,15 @@
 import { ApiError } from '../../api/client';
-import type { NewProject, RunMode } from './projectApi';
+import type { NewProject, Project, ProjectInfo, Role, RoleSave, RunMode } from './projectApi';
 
-/** 새 프로젝트 입력값과 규칙 (2.1.1). 서버도 같은 규칙으로 다시 검사함 */
+/** 새 프로젝트(2.1.1)와 프로젝트 설정(2.1.5)의 입력값과 규칙. 서버도 같은 규칙으로 다시 검사함 */
 
 // key는 줄을 구분하는 값. 서버에는 보내지 않음
 export const newAccount = () => ({ key: crypto.randomUUID() as string, alias: '', loginId: '', password: '', isDisposable: false });
 export const newRole = () => ({ key: crypto.randomUUID() as string, displayName: '', accounts: [newAccount()] });
 
-export type AccountForm = ReturnType<typeof newAccount>;
-export type RoleForm = ReturnType<typeof newRole>;
+/** accountId와 roleId는 이미 저장된 것에만 있음 */
+export type AccountForm = ReturnType<typeof newAccount> & { accountId?: number };
+export type RoleForm = { key: string; roleId?: number; displayName: string; accounts: AccountForm[] };
 
 export interface ProjectForm {
   name: string;
@@ -37,9 +38,12 @@ export const ACCOUNT_FIELDS = [
   { field: 'password', label: '비밀번호', placeholder: '비밀번호', maxLength: 120 },
 ] as const;
 
+/** 저장된 비밀번호가 있는 계정인지. 비워 두면 그 비밀번호를 그대로 씀 (2.1.3) */
+export const hasSavedPassword = (account: AccountForm) => account.accountId !== undefined;
+
 // 비밀번호는 공백도 글자로 봄. 서버와 같음
 const isBlank = (account: AccountForm, field: (typeof ACCOUNT_FIELDS)[number]['field']) =>
-  field === 'password' ? !account.password : !account[field].trim();
+  field === 'password' ? !account.password && !hasSavedPassword(account) : !account[field].trim();
 
 /** 역할과 계정의 틀린 칸 (2.2.1). 직급 이름과 계정 별칭은 한 프로젝트 안에서 겹칠 수 없음 */
 function checkRoles(roles: RoleForm[]): FormErrors {
@@ -96,12 +100,48 @@ export function fieldErrors(error: Error): FormErrors {
   return error.field ? { [error.field]: error.message } : {};
 }
 
-/** 화면의 입력값을 PROJ-001 요청으로 바꿈 */
-export const toNewProject = (form: ProjectForm): NewProject => ({
+/** 저장된 프로젝트를 설정 화면의 입력값으로 바꿈. 비로그인은 고칠 수 없어 빼고, 비밀번호는 서버가 주지 않아 비워 둠 */
+export const toForm = (project: Project, roles: Role[]): ProjectForm => ({
+  name: project.name,
+  targetBaseUrl: project.targetBaseUrl,
+  excluded: project.excludedPaths.join('\n'),
+  defaultRunMode: project.defaultRunMode,
+  roles: roles
+    .filter((role) => !role.isAnonymous)
+    .map(({ roleId, displayName, accounts }) => ({
+      key: `role-${roleId}`,
+      roleId,
+      displayName,
+      accounts: accounts.map(({ accountId, alias, loginId, isDisposable }) => ({ key: `account-${accountId}`, accountId, alias, loginId, password: '', isDisposable })),
+    })),
+});
+
+/** 화면의 입력값을 PROJ-004 요청으로 바꿈 */
+export const toProjectInfo = (form: ProjectForm): ProjectInfo => ({
   name: form.name,
   targetBaseUrl: form.targetBaseUrl,
   excludedPaths: form.excluded.split('\n').map((line) => line.trim()).filter(Boolean),
   defaultRunMode: form.defaultRunMode,
+});
+
+/** 저장된 값과 달라진 칸만 담은 PROJ-004 요청. 달라진 것이 없으면 undefined */
+export function toInfoPatch(stored: ProjectForm, form: ProjectForm): Partial<ProjectInfo> | undefined {
+  const before = toProjectInfo(stored);
+  const changed = Object.entries(toProjectInfo(form)).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name as keyof ProjectInfo]));
+  return changed.length > 0 ? Object.fromEntries(changed) : undefined;
+}
+
+/** 화면의 입력값을 PROJ-006 요청으로 바꿈. 순서가 직급 순서가 됨. 비워 둔 비밀번호는 요청에서 뺌 */
+export const toRoleSaves = (roles: RoleForm[]): RoleSave[] =>
+  roles.map(({ roleId, displayName, accounts }) => ({
+    roleId,
+    displayName,
+    accounts: accounts.map(({ key: _, password, ...account }) => (password ? { ...account, password } : account)),
+  }));
+
+/** 화면의 입력값을 PROJ-001 요청으로 바꿈 */
+export const toNewProject = (form: ProjectForm): NewProject => ({
+  ...toProjectInfo(form),
   roles: form.roles.map((role) => ({
     displayName: role.displayName,
     accounts: role.accounts.map(({ key: _, ...account }) => account),

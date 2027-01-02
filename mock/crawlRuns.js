@@ -1,4 +1,4 @@
-import { findProject } from './projects.js';
+import { findProject, saveRoles } from './projects.js';
 
 /** 가짜 서버의 구조 파악 실행. 새로 시작한 실행은 한 번에 하나씩 약 40초 동안 대기, 진행 중, 완료로 바뀌고, 서버를 끄면 사라짐 */
 
@@ -124,6 +124,7 @@ export function crawlRoute(method, pathname, body, me) {
   const project = findProject(me, Number(id));
   if (!project) return fail(404, 'PROJECT_NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
   if (name === 'roles') {
+    if (method === 'PUT') return saveRoles(project, body);
     const roles = [...project.roles, { displayName: '비로그인', accounts: [] }];
     return {
       roles: roles.map(({ displayName, accounts }, i) => {
