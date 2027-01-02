@@ -1,3 +1,4 @@
+import { ApiError } from '../../api/client';
 import type { NewProject, RunMode } from './projectApi';
 
 /** 새 프로젝트 입력값과 규칙 (2.1.1). 서버도 같은 규칙으로 다시 검사함 */
@@ -86,6 +87,13 @@ export function checkProject({ name, targetBaseUrl, roles }: ProjectForm): FormE
   if (!name.trim()) errors.name = '프로젝트 이름을 입력하세요';
   if (!isWebUrl(targetBaseUrl)) errors.targetBaseUrl = URL_ERROR;
   return errors;
+}
+
+/** 서버가 알려 준 틀린 칸. 어느 칸인지 모르면 비움 */
+export function fieldErrors(error: Error): FormErrors {
+  if (!(error instanceof ApiError)) return {};
+  if (error.code === 'INVALID_TARGET_URL') return { targetBaseUrl: URL_ERROR };
+  return error.field ? { [error.field]: error.message } : {};
 }
 
 /** 화면의 입력값을 PROJ-001 요청으로 바꿈 */
