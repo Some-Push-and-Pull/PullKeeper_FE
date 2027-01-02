@@ -188,7 +188,7 @@ function RunNotice({ run }: { run: CrawlRun }) {
   useCrawlRun(run, false);
   return (
     <p role="status" className="flex items-center gap-2.5 rounded-md bg-info-soft px-4 py-3 font-medium text-info">
-      <Icon name="alert" />
+      <Icon name="info" />
       {run.status === 'QUEUED'
         ? '대기 중인 실행에는 로그인 ID, 비밀번호, 일회용 체크만 바로 적용되고, 나머지는 다음 실행부터 적용됩니다.'
         : '지금 도는 구조 파악에는 적용되지 않고, 다음 실행부터 적용됩니다.'}
